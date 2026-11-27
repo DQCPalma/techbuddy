@@ -108,7 +108,7 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.96, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-2xl bg-background rounded-2xl shadow-2xl my-auto"
+                className="w-full max-w-6xl bg-background rounded-2xl shadow-2xl my-auto"
               >
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                   <h3 className="font-display font-bold text-base truncate pr-2">{active.title}</h3>

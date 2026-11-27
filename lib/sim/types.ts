@@ -1,7 +1,8 @@
 // Interactive simulation engine — shared types.
-// A scenario is a realistic, guided task inside a simulated app environment.
-// Each step requires the learner to perform the CORRECT interaction on the
-// CORRECT element; wrong interactions produce a gentle nudge, never progress.
+// A scenario is a realistic, guided task inside a faithful copy of a real app.
+// Each step requires the learner to perform the CORRECT interaction (the same
+// gesture as in real life) on the CORRECT element; wrong interactions produce
+// a gentle nudge, never progress. See docs/SIMULATIONS.md.
 
 export type SimApp =
   | 'outlook'
@@ -18,7 +19,21 @@ export type SimApp =
   | 'ai'
   | 'security';
 
-export type SimActionType = 'click' | 'dblclick' | 'type' | 'drag';
+/**
+ * - click / dblclick / rightclick: mouse gestures on `target`.
+ * - type: text typed into `target` must contain `expectText` (loose match).
+ * - key: keyboard key or shortcut on `target` (e.g. 'Enter', 'F2', 'Ctrl+C').
+ *   Use target 'window' for shortcuts that work anywhere in the app.
+ * - drag: drag `target` and drop it on `dropTarget`.
+ */
+export type SimActionType = 'click' | 'dblclick' | 'rightclick' | 'type' | 'key' | 'drag';
+
+/** Official help for a scenario, shown under "Tenho dúvidas". */
+export interface SimHelpLink {
+  label: string;
+  url: string;
+  kind: 'video' | 'article';
+}
 
 export interface SimStep {
   // Human instruction shown in the guidance panel (supports **bold**).
@@ -30,6 +45,8 @@ export interface SimStep {
   action: SimActionType;
   // For 'type' steps: the text the learner must enter (matched loosely).
   expectText?: string;
+  // For 'key' steps: the key or shortcut, e.g. 'Enter', 'Delete', 'Ctrl+C'.
+  key?: string;
   // For 'drag' steps: the element id to drop onto.
   dropTarget?: string;
   // Feedback shown after the step is done correctly.
@@ -45,6 +62,8 @@ export interface SimScenario {
   // Free-form initial data for the surface (emails, files, cells, ...).
   data?: Record<string, any>;
   steps: SimStep[];
+  // Official articles / videos explaining the same task in the real app.
+  help?: SimHelpLink[];
 }
 
 export interface SurfaceProps {
