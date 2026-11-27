@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 50% 98%;
+    --foreground: 20 20% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 20% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 20% 15%;
+    --primary: 24 90% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 35 80% 92%;
+    --secondary-foreground: 24 80% 35%;
+    --muted: 30 20% 93%;
+    --muted-foreground: 20 10% 45%;
+    --accent: 24 70% 92%;
+    --accent-foreground: 24 80% 35%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 30 15% 88%;
+    --input: 30 15% 85%;
+    --ring: 24 90% 55%;
+    --radius: 0.75rem;
+    --shadow-sm: 0 1px 3px 0 rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px -1px rgba(0,0,0,0.08);
+    --shadow-lg: 0 10px 30px -3px rgba(0,0,0,0.12);
+    --duration-fast: 150ms;
+    --duration-normal: 250ms;
+    --duration-slow: 350ms;
+  }
+
+  .dark {
+    --background: 20 15% 10%;
+    --foreground: 30 20% 92%;
+    --card: 20 12% 14%;
+    --card-foreground: 30 20% 92%;
+    --popover: 20 12% 14%;
+    --popover-foreground: 30 20% 92%;
+    --primary: 24 90% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 24 30% 20%;
+    --secondary-foreground: 24 60% 80%;
+    --muted: 20 10% 18%;
+    --muted-foreground: 20 10% 60%;
+    --accent: 24 30% 20%;
+    --accent-foreground: 24 60% 80%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 20 10% 22%;
+    --input: 20 10% 22%;
+    --ring: 24 90% 55%;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+.confetti-piece {
+  animation: confetti-fall 3s ease-in-out forwards;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.5s ease-out infinite;
+}
+
+/* Interactive simulation highlights */
+@keyframes sim-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,0.55); }
+  50% { box-shadow: 0 0 0 7px rgba(249,115,22,0); }
+}
+.animate-sim-pulse { animation: sim-pulse 1.4s ease-out infinite; }
+
+@keyframes sim-finger {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.animate-sim-finger { animation: sim-finger 1s ease-in-out infinite; }
