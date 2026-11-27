@@ -9,6 +9,7 @@ import { useProgress } from '@/hooks/use-progress';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Lightbulb, BookOpen, Dumbbell } from 'lucide-react';
+import { AppLogo, type AppLogoKey } from '@/components/techbuddy/app-logo';
 import { getScenarios } from '@/lib/sim/scenarios';
 import { lessonId, type LessonContent } from '@/content';
 import { RichText } from '@/components/techbuddy/rich-text';
@@ -16,7 +17,8 @@ import { RichText } from '@/components/techbuddy/rich-text';
 interface ModuleData {
   slug: string;
   title: string;
-  icon: string;
+  logo: AppLogoKey;
+  color: string;
   lessonSlugs: string[];
 }
 
@@ -74,7 +76,7 @@ export function LessonClient({
           href={`/modulo/${mod.slug}`}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
         >
-          <ArrowLeft className="w-4 h-4" /> {mod.icon} {mod.title}
+          <ArrowLeft className="w-4 h-4" /> <AppLogo app={mod.logo} color={mod.color} alt="" className="w-5 h-5" /> {mod.title}
         </Link>
 
         {/* Title */}

@@ -19,5 +19,5 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function TreinoPage({ params }: Params) {
   const mod = getModule((await params).slug);
   if (!mod) notFound();
-  return <TreinoClient module={{ slug: mod.slug, title: mod.title, icon: mod.icon }} />;
+  return <TreinoClient module={{ slug: mod.slug, title: mod.title, logo: mod.logo, color: mod.color }} />;
 }

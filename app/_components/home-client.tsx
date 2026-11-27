@@ -10,12 +10,13 @@ import { useProgress } from '@/hooks/use-progress';
 import { useProfile } from '@/hooks/use-profile';
 import { motion } from 'framer-motion';
 import { GraduationCap, Sparkles, Trophy } from 'lucide-react';
+import type { AppLogoKey } from '@/components/techbuddy/app-logo';
 
 export interface ModuleSummary {
   slug: string;
   title: string;
   description: string;
-  icon: string;
+  logo: AppLogoKey;
   color: string;
   lessonIds: string[];
 }
@@ -100,7 +101,7 @@ export function HomeClient({ modules, totalLessons }: { modules: ModuleSummary[]
                 slug={mod.slug}
                 title={mod.title}
                 description={mod.description}
-                icon={mod.icon}
+                logo={mod.logo}
                 color={mod.color}
                 lessonsCount={mod.lessonIds.length}
                 progressPercent={pct}

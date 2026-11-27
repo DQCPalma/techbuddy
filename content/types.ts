@@ -1,6 +1,8 @@
 // Learning content lives in code: one file per module in ./modules.
 // Text fields support **bold** and line breaks (\n).
 
+import type { AppLogoKey } from '@/components/techbuddy/app-logo';
+
 export interface ContentSection {
   type: 'text' | 'tip';
   content: string;
@@ -27,7 +29,8 @@ export interface ModuleContent {
   slug: string;
   title: string;
   description: string;
-  icon: string;
+  /** Official app logo (or a generic icon for topics without a brand). */
+  logo: AppLogoKey;
   color: string;
   lessons: LessonContent[];
 }

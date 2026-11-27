@@ -26,7 +26,7 @@ export default async function LessonPage({ params }: Params) {
   return (
     <LessonClient
       key={`${mod.slug}/${lesson.slug}`}
-      module={{ slug: mod.slug, title: mod.title, icon: mod.icon, lessonSlugs: mod.lessons.map((l) => l.slug) }}
+      module={{ slug: mod.slug, title: mod.title, logo: mod.logo, color: mod.color, lessonSlugs: mod.lessons.map((l) => l.slug) }}
       lesson={lesson}
       prevLesson={prev ? { slug: prev.slug, title: prev.title } : null}
       nextLesson={next ? { slug: next.slug, title: next.title } : null}

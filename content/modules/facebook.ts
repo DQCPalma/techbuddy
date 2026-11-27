@@ -4,7 +4,7 @@ export const facebook: ModuleContent = {
   slug: 'facebook',
   title: 'Facebook',
   description: 'Navega no feed, publica conteúdo, envia mensagens e participa em grupos.',
-  icon: '👥',
+  logo: 'facebook',
   color: '#1877F2',
   lessons: [
     {

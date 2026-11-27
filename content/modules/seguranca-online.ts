@@ -4,7 +4,7 @@ export const segurancaOnline: ModuleContent = {
   slug: 'seguranca-online',
   title: 'Segurança Online',
   description: 'Protege-te na internet: banca online segura, passwords fortes e como reconhecer fraudes.',
-  icon: '🔒',
+  logo: 'security',
   color: '#DC2626',
   lessons: [
     {

@@ -4,7 +4,7 @@ export const word: ModuleContent = {
   slug: 'word',
   title: 'Microsoft Word',
   description: 'Cria e formata documentos de texto, insere imagens e aprende a guardar e imprimir.',
-  icon: '📝',
+  logo: 'word',
   color: '#2B579A',
   lessons: [
     {

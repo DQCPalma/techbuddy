@@ -4,7 +4,7 @@ export const spotify: ModuleContent = {
   slug: 'spotify',
   title: 'Spotify',
   description: 'Ouve as tuas músicas favoritas, cria playlists personalizadas e descobre novos artistas.',
-  icon: '🎵',
+  logo: 'spotify',
   color: '#1DB954',
   lessons: [
     {

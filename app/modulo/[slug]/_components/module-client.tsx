@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronRight, Clock, CheckCircle2, BookOpen, Dumbbell } from 'lucide-react';
 import { getScenarios } from '@/lib/sim/scenarios';
 import { lessonId, type ModuleContent } from '@/content';
+import { AppLogo } from '@/components/techbuddy/app-logo';
 
 export function ModuleClient({ module: mod }: { module: ModuleContent }) {
   const { isLessonCompleted, getModuleProgress, mounted } = useProgress();
@@ -27,8 +28,8 @@ export function ModuleClient({ module: mod }: { module: ModuleContent }) {
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="flex items-center gap-4 mb-3">
-            <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl" style={{ backgroundColor: `${mod.color}18` }}>
-              {mod.icon}
+            <div className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${mod.color}18` }}>
+              <AppLogo app={mod.logo} color={mod.color} className="w-9 h-9" />
             </div>
             <div className="flex-1">
               <h1 className="text-2xl font-display font-bold">{mod.title}</h1>
