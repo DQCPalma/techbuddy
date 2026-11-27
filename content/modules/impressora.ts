@@ -4,7 +4,7 @@ export const impressora: ModuleContent = {
   slug: 'impressora',
   title: 'Impressora',
   description: 'Aprende a imprimir documentos, gerir a fila de impressão e digitalizar documentos.',
-  icon: '🖨️',
+  logo: 'printer',
   color: '#6D4C8E',
   lessons: [
     {

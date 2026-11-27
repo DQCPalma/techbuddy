@@ -11,6 +11,7 @@ import { SimPlayer } from '@/components/techbuddy/sim/sim-player';
 import { getScenarios } from '@/lib/sim/scenarios';
 import type { SimScenario } from '@/lib/sim/types';
 import { ArrowLeft, X, Dumbbell, Play, Construction, CheckCircle2 } from 'lucide-react';
+import { AppLogo, type AppLogoKey } from '@/components/techbuddy/app-logo';
 
 const DIFF = {
   1: { label: 'Básico', cls: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
@@ -18,7 +19,7 @@ const DIFF = {
   3: { label: 'Avançado', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
 } as const;
 
-interface ModuleData { slug: string; title: string; icon: string; }
+interface ModuleData { slug: string; title: string; logo: AppLogoKey; color: string; }
 
 // Completed scenario ids, stored only in this browser.
 const doneStore = createLocalStore<Record<string, boolean>>('techbuddy-treino-done', {});
@@ -35,7 +36,7 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
       <Header />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
         <Link href={`/modulo/${mod.slug}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
-          <ArrowLeft className="w-4 h-4" /> {mod.icon} {mod.title}
+          <ArrowLeft className="w-4 h-4" /> <AppLogo app={mod.logo} color={mod.color} alt="" className="w-5 h-5" /> {mod.title}
         </Link>
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">

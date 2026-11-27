@@ -4,7 +4,7 @@ export const microsoftStore: ModuleContent = {
   slug: 'microsoft-store',
   title: 'Microsoft Store',
   description: 'Instala aplicações com segurança, atualiza programas e descobre apps úteis.',
-  icon: '🛍️',
+  logo: 'microsoft-store',
   color: '#00BCF2',
   lessons: [
     {

@@ -4,7 +4,7 @@ export const windows11: ModuleContent = {
   slug: 'windows-11',
   title: 'Windows 11',
   description: 'Aprende a navegar no Windows 11: explorador de ficheiros, atalhos do teclado e configurações essenciais.',
-  icon: '🪟',
+  logo: 'windows-11',
   color: '#0078D4',
   lessons: [
     {

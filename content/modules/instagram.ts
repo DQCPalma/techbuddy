@@ -4,7 +4,7 @@ export const instagram: ModuleContent = {
   slug: 'instagram',
   title: 'Instagram',
   description: 'Vê stories, segue contas interessantes, publica fotos e envia mensagens diretas.',
-  icon: '📸',
+  logo: 'instagram',
   color: '#E4405F',
   lessons: [
     {

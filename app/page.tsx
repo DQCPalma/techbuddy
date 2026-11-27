@@ -6,7 +6,7 @@ export default function HomePage() {
     slug: m.slug,
     title: m.title,
     description: m.description,
-    icon: m.icon,
+    logo: m.logo,
     color: m.color,
     lessonIds: m.lessons.map((l) => lessonId(m.slug, l.slug)),
   }));

@@ -4,7 +4,7 @@ export const outlook: ModuleContent = {
   slug: 'outlook',
   title: 'Microsoft Outlook',
   description: 'Envia e organiza emails, cria pastas, usa o calendário e gere os teus contactos.',
-  icon: '📧',
+  logo: 'outlook',
   color: '#0072C6',
   lessons: [
     {

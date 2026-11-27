@@ -4,7 +4,7 @@ export const googleChrome: ModuleContent = {
   slug: 'google-chrome',
   title: 'Google Chrome',
   description: 'Domina o navegador mais usado: pesquisar, guardar favoritos, gerir separadores e imprimir páginas.',
-  icon: '🌐',
+  logo: 'google-chrome',
   color: '#4285F4',
   lessons: [
     {

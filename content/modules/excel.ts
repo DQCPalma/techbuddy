@@ -4,7 +4,7 @@ export const excel: ModuleContent = {
   slug: 'excel',
   title: 'Microsoft Excel',
   description: 'Trabalha com folhas de cálculo: cria tabelas, usa fórmulas simples e organiza dados.',
-  icon: '📊',
+  logo: 'excel',
   color: '#217346',
   lessons: [
     {

@@ -4,7 +4,7 @@ export const googleKeep: ModuleContent = {
   slug: 'google-keep',
   title: 'Google Keep',
   description: 'Toma notas rápidas, cria listas de tarefas e define lembretes para não esqueceres nada.',
-  icon: '📌',
+  logo: 'google-keep',
   color: '#FBBC04',
   lessons: [
     {

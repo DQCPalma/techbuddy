@@ -4,7 +4,7 @@ export const ferramentasIa: ModuleContent = {
   slug: 'ferramentas-ia',
   title: 'Ferramentas de IA',
   description: 'Usa o ChatGPT, Gemini e Abacus AI para fazer perguntas, obter ajuda e aprender coisas novas.',
-  icon: '🤖',
+  logo: 'ai-tools',
   color: '#8B5CF6',
   lessons: [
     {

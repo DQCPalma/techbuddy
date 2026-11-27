@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { ChevronRight, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { AppLogo, type AppLogoKey } from '@/components/techbuddy/app-logo';
 
 interface ModuleCardProps {
   slug: string;
   title: string;
   description: string;
-  icon: string;
+  logo: AppLogoKey;
   color: string;
   lessonsCount: number;
   progressPercent: number;
@@ -17,7 +18,7 @@ interface ModuleCardProps {
   index: number;
 }
 
-export function ModuleCard({ slug, title, description, icon, color, lessonsCount, progressPercent, isCompleted, index }: ModuleCardProps) {
+export function ModuleCard({ slug, title, description, logo, color, lessonsCount, progressPercent, isCompleted, index }: ModuleCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 24 }}
@@ -28,10 +29,10 @@ export function ModuleCard({ slug, title, description, icon, color, lessonsCount
         <div className="bg-card rounded-2xl p-6 shadow-[var(--shadow-md)] hover:shadow-[var(--shadow-lg)] transition-all duration-300 group-hover:-translate-y-1 border border-border/50 h-full">
           <div className="flex items-start gap-4">
             <div
-              className="flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center text-2xl"
+              className="flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center"
               style={{ backgroundColor: `${color}18` }}
             >
-              {icon}
+              <AppLogo app={logo} color={color} className="w-8 h-8" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
