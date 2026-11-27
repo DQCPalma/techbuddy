@@ -1,17 +1,15 @@
-export const dynamic = 'force-dynamic';
+import { getModules, lessonId, TOTAL_LESSONS } from '@/content';
+import { HomeClient, type ModuleSummary } from './_components/home-client';
 
-import { prisma } from '@/lib/prisma';
-import { HomeClient } from './_components/home-client';
+export default function HomePage() {
+  const modules: ModuleSummary[] = getModules().map((m) => ({
+    slug: m.slug,
+    title: m.title,
+    description: m.description,
+    icon: m.icon,
+    color: m.color,
+    lessonIds: m.lessons.map((l) => lessonId(m.slug, l.slug)),
+  }));
 
-export default async function HomePage() {
-  const modules = await prisma.module.findMany({
-    orderBy: { sortOrder: 'asc' },
-    include: {
-      lessons: { select: { id: true, slug: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } },
-    },
-  });
-
-  const totalLessons = modules.reduce((acc: number, m: any) => acc + (m?.lessons?.length ?? 0), 0);
-
-  return <HomeClient modules={JSON.parse(JSON.stringify(modules))} totalLessons={totalLessons} />;
+  return <HomeClient modules={modules} totalLessons={TOTAL_LESSONS} />;
 }

@@ -17,7 +17,9 @@ import { AiSurface } from './surfaces/ai';
 import { SecuritySurface } from './surfaces/security';
 import { FallbackSurface } from './surfaces/fallback';
 
-const surfaces: Partial<Record<SimApp, ComponentType<SurfaceProps>>> = {
+export { FallbackSurface };
+
+export const SURFACES: Partial<Record<SimApp, ComponentType<SurfaceProps>>> = {
   outlook: OutlookSurface,
   explorer: ExplorerSurface,
   chrome: ChromeSurface,
@@ -32,7 +34,3 @@ const surfaces: Partial<Record<SimApp, ComponentType<SurfaceProps>>> = {
   ai: AiSurface,
   security: SecuritySurface,
 };
-
-export function getSurface(app: SimApp): ComponentType<SurfaceProps> {
-  return surfaces[app] ?? FallbackSurface;
-}

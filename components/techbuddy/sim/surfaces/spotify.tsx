@@ -16,7 +16,7 @@ const TRACKS: Track[] = [
   { id: 't4', title: 'Lisboa Antiga', artist: 'Mariza' },
 ];
 
-export function SpotifySurface({ scenario, fullName, initials }: SurfaceProps) {
+export function SpotifySurface({ fullName, initials }: SurfaceProps) {
   const sim = useSim();
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'home' | 'search' | 'library'>('home');

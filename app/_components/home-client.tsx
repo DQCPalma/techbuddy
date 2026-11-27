@@ -11,18 +11,16 @@ import { useProfile } from '@/hooks/use-profile';
 import { motion } from 'framer-motion';
 import { GraduationCap, Sparkles, Trophy } from 'lucide-react';
 
-interface Module {
-  id: string;
+export interface ModuleSummary {
   slug: string;
   title: string;
   description: string;
   icon: string;
   color: string;
-  sortOrder: number;
-  lessons: { id: string; slug: string; sortOrder: number }[];
+  lessonIds: string[];
 }
 
-export function HomeClient({ modules, totalLessons }: { modules: Module[]; totalLessons: number }) {
+export function HomeClient({ modules, totalLessons }: { modules: ModuleSummary[]; totalLessons: number }) {
   const { getModuleProgress, getOverallProgress, isModuleCompleted, mounted, progress } = useProgress();
   const { firstName, mounted: profileMounted } = useProfile();
   const overallPct = mounted ? getOverallProgress(totalLessons) : 0;
@@ -94,18 +92,17 @@ export function HomeClient({ modules, totalLessons }: { modules: Module[]; total
           Módulos do Curso
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {(modules ?? []).map((mod: Module, idx: number) => {
-            const lessonIds = (mod?.lessons ?? []).map((l: any) => l?.id);
-            const pct = mounted ? getModuleProgress(mod.slug, lessonIds) : 0;
+          {modules.map((mod, idx) => {
+            const pct = mounted ? getModuleProgress(mod.lessonIds) : 0;
             return (
               <ModuleCard
-                key={mod.id}
+                key={mod.slug}
                 slug={mod.slug}
                 title={mod.title}
                 description={mod.description}
                 icon={mod.icon}
                 color={mod.color}
-                lessonsCount={mod?.lessons?.length ?? 0}
+                lessonsCount={mod.lessonIds.length}
                 progressPercent={pct}
                 isCompleted={mounted ? isModuleCompleted(mod.slug) : false}
                 index={idx}

@@ -1,67 +1,79 @@
-export const dynamic = 'force-dynamic';
+// "Preciso de ajuda" assistant: proxies a question to OpenAI and streams
+// the answer back to the browser as plain text.
+
+const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
+const MODEL = process.env.OPENAI_MODEL || 'gpt-5.4-mini';
+const MAX_QUESTION = 1000;
+const MAX_CONTEXT = 500;
+
+const SYSTEM_PROMPT = `Tu és o TechBuddy, um assistente digital muito simpático e paciente que ajuda pessoas mais velhas a aprender a usar o computador. Responde SEMPRE em Português de Portugal (nunca Brasileiro). Usa linguagem muito simples, frases curtas, e explica tudo como se estivesses a falar com alguém que está a aprender. Usa emojis moderadamente para tornar a resposta mais amigável. Nunca sejas condescendente. Não uses Markdown: escreve texto simples.`;
 
 export async function POST(req: Request) {
-  try {
-    const { question, context } = await req.json();
-    if (!question) return new Response('Pergunta em falta', { status: 400 });
-
-    const systemPrompt = `Tu és o TechBuddy, um assistente digital muito simpático e paciente que ajuda pessoas mais velhas a aprender a usar o computador. Responde SEMPRE em Português de Portugal (nunca Brasileiro). Usa linguagem muito simples, frases curtas, e explica tudo como se estivesses a falar com alguém que está a aprender. Usa emojis moderadamente para tornar a resposta mais amigável. Nunca sejas condescendente.
-
-${context ? `Contexto da lição atual: ${context}` : ''}`;
-
-    const response = await fetch('https://apps.abacus.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-5.4-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: question },
-        ],
-        stream: true,
-        max_tokens: 800,
-      }),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error('LLM API error:', errText);
-      return new Response('Erro ao contactar o assistente', { status: 502 });
-    }
-
-    const stream = new ReadableStream({
-      async start(controller) {
-        const reader = response.body?.getReader();
-        const decoder = new TextDecoder();
-        const encoder = new TextEncoder();
-        try {
-          while (true) {
-            const { done, value } = await reader!.read();
-            if (done) break;
-            const chunk = decoder.decode(value);
-            controller.enqueue(encoder.encode(chunk));
-          }
-        } catch (error) {
-          console.error('Stream error:', error);
-          controller.error(error);
-        } finally {
-          controller.close();
-        }
-      },
-    });
-
-    return new Response(stream, {
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
-      },
-    });
-  } catch (error: any) {
-    console.error('Help API error:', error);
-    return new Response('Erro interno', { status: 500 });
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    console.error('OPENAI_API_KEY is not set');
+    return new Response('O assistente não está configurado.', { status: 503 });
   }
+
+  let question: string;
+  let context: string;
+  try {
+    const body = await req.json();
+    question = String(body?.question ?? '').trim().slice(0, MAX_QUESTION);
+    context = String(body?.context ?? '').trim().slice(0, MAX_CONTEXT);
+  } catch {
+    return new Response('Pedido inválido', { status: 400 });
+  }
+  if (!question) return new Response('Pergunta em falta', { status: 400 });
+
+  const upstream = await fetch(OPENAI_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        { role: 'system', content: context ? `${SYSTEM_PROMPT}\n\nContexto da lição atual: ${context}` : SYSTEM_PROMPT },
+        { role: 'user', content: question },
+      ],
+      stream: true,
+      reasoning_effort: 'low',
+      max_completion_tokens: 2000,
+    }),
+    signal: req.signal,
+  }).catch((err) => {
+    console.error('OpenAI request failed:', err);
+    return null;
+  });
+
+  if (!upstream?.ok || !upstream.body) {
+    if (upstream) console.error('OpenAI API error:', upstream.status, await upstream.text());
+    return new Response('Erro ao contactar o assistente', { status: 502 });
+  }
+
+  // Convert OpenAI's SSE stream (`data: {...}` lines) into plain text deltas.
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = '';
+  const toText = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      buffer += decoder.decode(chunk, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const delta = JSON.parse(data)?.choices?.[0]?.delta?.content;
+          if (delta) controller.enqueue(encoder.encode(delta));
+        } catch {
+          // Ignore keep-alives and partial lines.
+        }
+      }
+    },
+  });
+
+  return new Response(upstream.body.pipeThrough(toText), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
 }

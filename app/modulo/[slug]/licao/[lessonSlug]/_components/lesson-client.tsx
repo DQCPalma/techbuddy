@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Header } from '@/components/techbuddy/header';
 import { HelpButton } from '@/components/techbuddy/help-button';
 import { Quiz } from '@/components/techbuddy/quiz';
@@ -10,50 +10,14 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Lightbulb, BookOpen, Dumbbell } from 'lucide-react';
 import { getScenarios } from '@/lib/sim/scenarios';
-
-interface ContentSection {
-  type: string;
-  content: string;
-}
-
-interface SimStep {
-  id: number;
-  instruction: string;
-  targetId: string;
-  highlightArea: { x: number; y: number; width: number; height: number };
-  feedback: string;
-}
-
-interface SimData {
-  title: string;
-  description?: string;
-  steps: SimStep[];
-}
-
-interface QuizQuestion {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-interface LessonData {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  estimatedTime: number;
-  content: { sections: ContentSection[] };
-  simulation: SimData | null;
-  quizQuestions: QuizQuestion[];
-}
+import { lessonId, type LessonContent } from '@/content';
+import { RichText } from '@/components/techbuddy/rich-text';
 
 interface ModuleData {
   slug: string;
   title: string;
   icon: string;
-  color: string;
-  lessons: { id: string; slug: string }[];
+  lessonSlugs: string[];
 }
 
 interface NavLesson {
@@ -68,43 +32,36 @@ export function LessonClient({
   nextLesson,
 }: {
   module: ModuleData;
-  lesson: LessonData;
+  lesson: LessonContent;
   prevLesson: NavLesson | null;
   nextLesson: NavLesson | null;
 }) {
   const { completeLesson, setQuizScore, completeModule, isLessonCompleted, mounted } = useProgress();
   const [showConfetti, setShowConfetti] = useState(false);
-  const [quizDone, setQuizDone] = useState(false);
   const [justCompleted, setJustCompleted] = useState(false);
 
-  const sections = lesson?.content?.sections ?? [];
-  const quizQuestions = lesson?.quizQuestions ?? [];
+  const id = lessonId(mod.slug, lesson.slug);
+  const sections = lesson.sections;
+  const quizQuestions = lesson.quiz;
   const moduleHasTraining = getScenarios(mod.slug).length > 0;
-  const alreadyDone = mounted ? isLessonCompleted(lesson.id) : false;
+  const alreadyDone = mounted ? isLessonCompleted(id) : false;
 
-  useEffect(() => {
-    if (justCompleted) return;
-    if (!mounted) return;
-    const shouldComplete = quizQuestions.length > 0 ? quizDone : true;
-    if (shouldComplete && !alreadyDone) {
-      completeLesson(lesson.id);
-      setShowConfetti(true);
-      setJustCompleted(true);
-      setTimeout(() => setShowConfetti(false), 4000);
+  // Celebrate only the first time a lesson is completed.
+  const finishLesson = () => {
+    if (isLessonCompleted(id)) return;
+    completeLesson(id);
+    setShowConfetti(true);
+    setJustCompleted(true);
+    setTimeout(() => setShowConfetti(false), 4000);
 
-      // Check if all lessons in module are done
-      const allLessons = mod?.lessons ?? [];
-      const allIds = allLessons.map((l: any) => l.id);
-      const allDone = allIds.every((id: string) => id === lesson.id || isLessonCompleted(id));
-      if (allDone) {
-        completeModule(mod.slug);
-      }
-    }
-  }, [quizDone, quizQuestions.length, mounted, alreadyDone, justCompleted, lesson.id, mod.slug, mod.lessons, completeLesson, completeModule, isLessonCompleted]);
+    // Completing the last remaining lesson completes the module.
+    const allDone = mod.lessonSlugs.every((s) => s === lesson.slug || isLessonCompleted(lessonId(mod.slug, s)));
+    if (allDone) completeModule(mod.slug);
+  };
 
   const handleQuizComplete = (score: number) => {
-    setQuizScore(lesson.id, score);
-    setQuizDone(true);
+    setQuizScore(id, score);
+    finishLesson();
   };
 
   return (
@@ -117,30 +74,30 @@ export function LessonClient({
           href={`/modulo/${mod.slug}`}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
         >
-          <ArrowLeft className="w-4 h-4" /> {mod?.icon} {mod?.title}
+          <ArrowLeft className="w-4 h-4" /> {mod.icon} {mod.title}
         </Link>
 
         {/* Title */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-2">{lesson?.title}</h1>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-2">{lesson.title}</h1>
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1"><Clock className="w-4 h-4" /> {lesson?.estimatedTime} min</div>
+            <div className="flex items-center gap-1"><Clock className="w-4 h-4" /> {lesson.estimatedTime} min</div>
             {alreadyDone && <span className="text-green-500 font-medium">✓ Concluída</span>}
           </div>
         </motion.div>
 
         {/* Content sections */}
         <div className="space-y-4 mb-8">
-          {sections.map((sec: ContentSection, idx: number) => (
+          {sections.map((sec, idx) => (
             <motion.div key={idx} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.08 }}>
               {sec.type === 'tip' ? (
                 <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-start gap-3">
                   <Lightbulb className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm" dangerouslySetInnerHTML={{ __html: (sec.content ?? '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>') }} />
+                  <p className="text-sm"><RichText text={sec.content} /></p>
                 </div>
               ) : (
                 <div className="bg-card rounded-xl p-5 border border-border">
-                  <p className="text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: (sec.content ?? '').replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground">$1</strong>').replace(/\n/g, '<br/>') }} />
+                  <p className="text-base leading-relaxed"><RichText text={sec.content} strongClassName="text-foreground" /></p>
                 </div>
               )}
             </motion.div>
@@ -178,6 +135,15 @@ export function LessonClient({
             </h2>
             <Quiz questions={quizQuestions} onComplete={handleQuizComplete} />
           </motion.div>
+        )}
+
+        {quizQuestions.length === 0 && !alreadyDone && (
+          <button
+            onClick={finishLesson}
+            className="mb-8 w-full px-4 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-opacity"
+          >
+            Concluir lição
+          </button>
         )}
 
         {/* Celebration */}
@@ -220,7 +186,7 @@ export function LessonClient({
           )}
         </div>
       </main>
-      <HelpButton context={`Módulo: ${mod?.title}. Lição: ${lesson?.title}. ${lesson?.description}`} />
+      <HelpButton context={`Módulo: ${mod.title}. Lição: ${lesson.title}. ${lesson.description}`} />
     </div>
   );
 }

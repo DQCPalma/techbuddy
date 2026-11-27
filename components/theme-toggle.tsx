@@ -2,7 +2,7 @@
 
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useMounted } from '@/components/client-only'
+import { useMounted } from '@/hooks/use-mounted'
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()

@@ -9,7 +9,7 @@ import { Printer, FileText, Check } from 'lucide-react';
 
 // A document with a Print button that opens a realistic print dialog.
 
-export function PrinterSurface({ scenario, fullName, initials }: SurfaceProps) {
+export function PrinterSurface({ fullName, initials }: SurfaceProps) {
   const sim = useSim();
   const [dialog, setDialog] = useState(false);
   const [copies, setCopies] = useState('1');

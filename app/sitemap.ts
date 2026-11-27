@@ -1,14 +1,14 @@
 import type { MetadataRoute } from 'next';
-import { headers } from 'next/headers';
+import { getModules } from '@/content';
+import { SITE_URL } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? (process.env.NEXTAUTH_URL ? new URL(process.env.NEXTAUTH_URL).host : 'localhost:3000');
-  const base = `https://${host}`;
-
+export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: base, lastModified: new Date() },
+    { url: SITE_URL },
+    ...getModules().flatMap((m) => [
+      { url: `${SITE_URL}/modulo/${m.slug}` },
+      { url: `${SITE_URL}/modulo/${m.slug}/treino` },
+      ...m.lessons.map((l) => ({ url: `${SITE_URL}/modulo/${m.slug}/licao/${l.slug}` })),
+    ]),
   ];
 }

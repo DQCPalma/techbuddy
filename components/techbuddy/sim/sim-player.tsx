@@ -2,15 +2,13 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, RotateCcw, Lightbulb, AlertCircle, Target, Trophy, ChevronRight } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Lightbulb, AlertCircle, Target, Trophy } from 'lucide-react';
 import type { SimActionType, SimScenario } from '@/lib/sim/types';
 import { SimProvider, typeMatches, type SimContextValue } from './sim-context';
-import { getSurface } from './registry';
+import { SURFACES, FallbackSurface } from './registry';
 import { useProfile } from '@/hooks/use-profile';
+import { RichText } from '@/components/techbuddy/rich-text';
 
-function renderBold(text: string) {
-  return text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-primary">$1</strong>');
-}
 
 export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?: () => void }) {
   const { fullName, firstName, initials, email, mounted } = useProfile();
@@ -21,7 +19,7 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
   const [showHint, setShowHint] = useState(false);
   const [tick, setTick] = useState(0); // force surface remount on reset
 
-  const steps = scenario.steps ?? [];
+  const steps = scenario.steps;
   const step = completed ? null : steps[stepIndex] ?? null;
 
   const reset = useCallback(() => {
@@ -99,7 +97,7 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
     };
   }, [completed, steps, stepIndex, doNudge, succeed]);
 
-  const Surface = getSurface(scenario.app);
+  const Surface = SURFACES[scenario.app] ?? FallbackSurface;
   const progressPct = Math.round((Math.min(stepIndex, steps.length) / steps.length) * 100);
 
   return (
@@ -189,7 +187,7 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
                   {stepIndex + 1}
                 </div>
                 <div className="flex-1">
-                  <p className="text-[15px] font-medium leading-snug" dangerouslySetInnerHTML={{ __html: renderBold(step?.instruction ?? '') }} />
+                  <p className="text-[15px] font-medium leading-snug"><RichText text={step?.instruction ?? ''} strongClassName="text-primary" /></p>
                   <div className="mt-2 flex items-center gap-3">
                     <button onClick={() => setShowHint((s) => !s)} className="inline-flex items-center gap-1.5 text-xs text-primary font-medium hover:underline">
                       <Lightbulb className="w-3.5 h-3.5" /> Preciso de ajuda
@@ -213,7 +211,7 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
           {nudge && (
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 flex items-start gap-2 text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 rounded-lg p-2.5">
               <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <p className="text-xs font-medium" dangerouslySetInnerHTML={{ __html: renderBold(nudge) }} />
+              <p className="text-xs font-medium"><RichText text={nudge} strongClassName="text-primary" /></p>
             </motion.div>
           )}
         </AnimatePresence>

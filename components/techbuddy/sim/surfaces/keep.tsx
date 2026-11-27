@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useSim } from '../sim-context';
 import { SimChrome } from '../sim-chrome';
 import type { SurfaceProps } from '@/lib/sim/types';
-import { Lightbulb, Search, Pin, Palette, Trash2, CheckSquare, Archive, X } from 'lucide-react';
+import { Lightbulb, Search, Pin, Palette, Trash2, Archive } from 'lucide-react';
 
 interface Note { id: string; title: string; body: string; color: string; pinned: boolean; }
 

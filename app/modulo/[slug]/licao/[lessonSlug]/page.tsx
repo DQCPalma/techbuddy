@@ -1,32 +1,35 @@
-export const dynamic = 'force-dynamic';
-
-import { prisma } from '@/lib/prisma';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { getLesson, getModules } from '@/content';
 import { LessonClient } from './_components/lesson-client';
 
-export default async function LessonPage({ params }: { params: Promise<{ slug: string; lessonSlug: string }> }) {
+type Params = { params: Promise<{ slug: string; lessonSlug: string }> };
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return getModules().flatMap((m) => m.lessons.map((l) => ({ slug: m.slug, lessonSlug: l.slug })));
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug, lessonSlug } = await params;
+  const found = getLesson(slug, lessonSlug);
+  return found ? { title: `${found.lesson.title} — ${found.module.title} — TechBuddy`, description: found.lesson.description } : {};
+}
 
-  const mod = await prisma.module.findUnique({
-    where: { slug },
-    include: { lessons: { orderBy: { sortOrder: 'asc' } } },
-  });
+export default async function LessonPage({ params }: Params) {
+  const { slug, lessonSlug } = await params;
+  const found = getLesson(slug, lessonSlug);
+  if (!found) notFound();
 
-  if (!mod) notFound();
-
-  const lesson = mod.lessons.find((l: any) => l.slug === lessonSlug);
-  if (!lesson) notFound();
-
-  const lessonIndex = mod.lessons.findIndex((l: any) => l.slug === lessonSlug);
-  const prevLesson = lessonIndex > 0 ? mod.lessons[lessonIndex - 1] : null;
-  const nextLesson = lessonIndex < mod.lessons.length - 1 ? mod.lessons[lessonIndex + 1] : null;
-
+  const { module: mod, lesson, prev, next } = found;
   return (
     <LessonClient
-      module={JSON.parse(JSON.stringify(mod))}
-      lesson={JSON.parse(JSON.stringify(lesson))}
-      prevLesson={prevLesson ? JSON.parse(JSON.stringify(prevLesson)) : null}
-      nextLesson={nextLesson ? JSON.parse(JSON.stringify(nextLesson)) : null}
+      key={`${mod.slug}/${lesson.slug}`}
+      module={{ slug: mod.slug, title: mod.title, icon: mod.icon, lessonSlugs: mod.lessons.map((l) => l.slug) }}
+      lesson={lesson}
+      prevLesson={prev ? { slug: prev.slug, title: prev.title } : null}
+      nextLesson={next ? { slug: next.slug, title: next.title } : null}
     />
   );
 }

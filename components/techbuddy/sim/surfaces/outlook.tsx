@@ -7,7 +7,7 @@ import { SimChrome } from '../sim-chrome';
 import type { SurfaceProps } from '@/lib/sim/types';
 import {
   Mail, Calendar as CalIcon, Search, Plus, Inbox, Send, FileText, Trash2,
-  Reply, Forward, FolderPlus, FolderInput, Flag, Star, X, CornerUpLeft, Folder,
+  Reply, Forward, FolderPlus, FolderInput, Flag, X, Folder,
 } from 'lucide-react';
 
 interface Email {

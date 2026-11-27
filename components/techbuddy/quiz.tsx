@@ -3,13 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, XCircle, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
-
-interface QuizQuestion {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
+import type { QuizQuestion } from '@/content/types';
 
 interface QuizProps {
   questions: QuizQuestion[];

@@ -16,7 +16,7 @@ const APPS: App[] = [
   { id: 'netflix', name: 'Netflix', dev: 'Netflix Inc.', rating: 4.3, emoji: '🎬', color: 'bg-red-600' },
 ];
 
-export function StoreSurface({ scenario, fullName, initials }: SurfaceProps) {
+export function StoreSurface({ fullName, initials }: SurfaceProps) {
   const sim = useSim();
   const [search, setSearch] = useState('');
   const [openApp, setOpenApp] = useState<string | null>(null);

@@ -24,29 +24,16 @@ export function HelpButton({ context }: { context?: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question, context: context ?? '' }),
       });
-      if (!res.ok) throw new Error('Erro ao pedir ajuda');
-      const reader = res.body?.getReader();
+      if (!res.ok || !res.body) throw new Error('Erro ao pedir ajuda');
+      // The server streams plain text; append chunks as they arrive.
+      const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let result = '';
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split('\n');
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const data = line.slice(6);
-              if (data === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(data);
-                const content = parsed?.choices?.[0]?.delta?.content ?? '';
-                result += content;
-                setAnswer(result);
-              } catch {}
-            }
-          }
-        }
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        result += decoder.decode(value, { stream: true });
+        setAnswer(result);
       }
     } catch {
       setAnswer('Desculpa, não consegui obter ajuda neste momento. Tenta novamente.');
@@ -80,6 +67,7 @@ export function HelpButton({ context }: { context?: string }) {
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setQuestion(e.target.value)}
                   onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askHelp(); } }}
                   placeholder="Exemplo: O que é uma pasta no computador?"
+                  maxLength={1000}
                   className="flex-1 min-h-[60px] rounded-xl border border-input bg-background px-4 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
                   rows={2}
                 />

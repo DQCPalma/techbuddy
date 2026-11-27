@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { createLocalStore } from '@/lib/local-store';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/techbuddy/header';
@@ -17,30 +18,16 @@ const DIFF = {
   3: { label: 'Avançado', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
 } as const;
 
-interface ModuleData { slug: string; title: string; icon: string; color: string; description: string; }
+interface ModuleData { slug: string; title: string; icon: string; }
 
-const STORAGE_KEY = 'techbuddy-treino-done';
-
-function loadDone(): Record<string, boolean> {
-  if (typeof window === 'undefined') return {};
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
-}
+// Completed scenario ids, stored only in this browser.
+const doneStore = createLocalStore<Record<string, boolean>>('techbuddy-treino-done', {});
 
 export function TreinoClient({ module: mod }: { module: ModuleData }) {
   const scenarios = getScenarios(mod.slug);
   const [active, setActive] = useState<SimScenario | null>(null);
-  const [done, setDone] = useState<Record<string, boolean>>({});
-
-  // hydrate completed state after mount (avoids SSR mismatch)
-  useEffect(() => { setDone(loadDone()); }, []);
-
-  const markDone = (id: string) => {
-    setDone((prev) => {
-      const next = { ...prev, [id]: true };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-  };
+  const done = doneStore.useValue();
+  const markDone = (id: string) => doneStore.set((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
 
   return (
     <div className="min-h-screen bg-background">

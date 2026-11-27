@@ -38,7 +38,7 @@ export function ChromeSurface({ scenario, fullName, initials }: SurfaceProps) {
   const data = scenario.data ?? {};
   const [page, setPage] = useState<PageId>(data.startPage ?? 'newtab');
   const [addr, setAddr] = useState('');
-  const [history, setHistory] = useState<PageId[]>(['newtab']);
+  const [, setHistory] = useState<PageId[]>(['newtab']);
   const [query, setQuery] = useState('');
   const [bookmarked, setBookmarked] = useState(false);
 

@@ -1,27 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
 const COLORS = ['#F97316', '#FBBF24', '#EF4444', '#10B981', '#6366F1', '#EC4899', '#14B8A6'];
 
+// Deterministic pseudo-random spread (golden-ratio sequence), so render stays pure.
+const frac = (n: number) => n - Math.floor(n);
+const PIECES = Array.from({ length: 50 }, (_, i) => ({
+  id: i,
+  left: frac(i * 0.618034) * 100,
+  color: COLORS[i % COLORS.length],
+  delay: frac(i * 0.414214) * 2,
+  size: frac(i * 0.732051) * 8 + 4,
+}));
+
+/** Falling confetti while `active` is true. The parent decides when to stop. */
 export function Confetti({ active }: { active: boolean }) {
-  const [pieces, setPieces] = useState<Array<{ id: number; left: number; color: string; delay: number; size: number }>>([]);
-
-  useEffect(() => {
-    if (!active) { setPieces([]); return; }
-    const p = Array.from({ length: 50 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)] ?? '#F97316',
-      delay: Math.random() * 2,
-      size: Math.random() * 8 + 4,
-    }));
-    setPieces(p);
-    const timer = setTimeout(() => setPieces([]), 4000);
-    return () => clearTimeout(timer);
-  }, [active]);
-
-  if (!pieces.length) return null;
+  if (!active) return null;
+  const pieces = PIECES;
 
   return (
     <div className="fixed inset-0 pointer-events-none z-[9999]">

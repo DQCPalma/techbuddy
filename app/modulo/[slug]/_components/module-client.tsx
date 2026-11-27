@@ -8,31 +8,13 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronRight, Clock, CheckCircle2, BookOpen, Dumbbell } from 'lucide-react';
 import { getScenarios } from '@/lib/sim/scenarios';
+import { lessonId, type ModuleContent } from '@/content';
 
-interface Lesson {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  estimatedTime: number;
-  sortOrder: number;
-}
-
-interface ModuleData {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  icon: string;
-  color: string;
-  lessons: Lesson[];
-}
-
-export function ModuleClient({ module: mod }: { module: ModuleData }) {
+export function ModuleClient({ module: mod }: { module: ModuleContent }) {
   const { isLessonCompleted, getModuleProgress, mounted } = useProgress();
-  const lessons = mod?.lessons ?? [];
-  const lessonIds = lessons.map((l: Lesson) => l.id);
-  const pct = mounted ? getModuleProgress(mod.slug, lessonIds) : 0;
+  const lessons = mod.lessons;
+  const lessonIds = lessons.map((l) => lessonId(mod.slug, l.slug));
+  const pct = mounted ? getModuleProgress(lessonIds) : 0;
   const scenarioCount = getScenarios(mod.slug).length;
 
   return (
@@ -45,12 +27,12 @@ export function ModuleClient({ module: mod }: { module: ModuleData }) {
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="flex items-center gap-4 mb-3">
-            <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl" style={{ backgroundColor: `${mod?.color ?? '#F97316'}18` }}>
-              {mod?.icon}
+            <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl" style={{ backgroundColor: `${mod.color}18` }}>
+              {mod.icon}
             </div>
             <div className="flex-1">
-              <h1 className="text-2xl font-display font-bold">{mod?.title}</h1>
-              <p className="text-muted-foreground text-sm">{mod?.description}</p>
+              <h1 className="text-2xl font-display font-bold">{mod.title}</h1>
+              <p className="text-muted-foreground text-sm">{mod.description}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 mt-3">
@@ -85,11 +67,11 @@ export function ModuleClient({ module: mod }: { module: ModuleData }) {
         </h2>
 
         <div className="space-y-3">
-          {lessons.map((lesson: Lesson, idx: number) => {
-            const completed = mounted ? isLessonCompleted(lesson.id) : false;
+          {lessons.map((lesson, idx) => {
+            const completed = mounted ? isLessonCompleted(lessonIds[idx]) : false;
             return (
               <motion.div
-                key={lesson.id}
+                key={lesson.slug}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.08 }}
@@ -119,7 +101,7 @@ export function ModuleClient({ module: mod }: { module: ModuleData }) {
           })}
         </div>
       </main>
-      <HelpButton context={`Módulo: ${mod?.title}`} />
+      <HelpButton context={`Módulo: ${mod.title}`} />
     </div>
   );
 }

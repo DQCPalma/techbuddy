@@ -17,7 +17,7 @@ const DEFAULT_POSTS: Post[] = [
 export function FacebookSurface({ scenario, fullName, initials }: SurfaceProps) {
   const sim = useSim();
   const data = scenario.data ?? {};
-  const [posts, setPosts] = useState<Post[]>(() => JSON.parse(JSON.stringify(data.posts ?? DEFAULT_POSTS)));
+  const [posts] = useState<Post[]>(() => JSON.parse(JSON.stringify(data.posts ?? DEFAULT_POSTS)));
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [comments, setComments] = useState<Record<string, string[]>>({});
   const [commentOpen, setCommentOpen] = useState<string | null>(null);

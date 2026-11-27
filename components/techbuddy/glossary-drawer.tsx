@@ -1,38 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { BookOpen, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { GLOSSARY } from '@/content/glossary';
 
-interface GlossaryTerm {
-  id: string;
-  term: string;
-  definition: string;
-  category: string | null;
-}
+const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const SORTED = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term, 'pt'));
 
 export function GlossaryDrawer() {
-  const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (open && terms.length === 0) {
-      fetch('/api/glossary')
-        .then((r) => r.json())
-        .then((data: any) => setTerms(data ?? []))
-        .catch(() => {});
-    }
-  }, [open, terms.length]);
-
-  const filtered = (terms ?? []).filter(
-    (t: GlossaryTerm) =>
-      t?.term?.toLowerCase()?.includes(search?.toLowerCase() ?? '') ||
-      t?.definition?.toLowerCase()?.includes(search?.toLowerCase() ?? '')
-  );
-
-  const categories = [...new Set((filtered ?? []).map((t: GlossaryTerm) => t?.category ?? 'Geral'))];
+  const q = normalize(search);
+  const filtered = SORTED.filter((t) => normalize(t.term).includes(q) || normalize(t.definition).includes(q));
+  const categories = [...new Set(filtered.map((t) => t.category))];
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -61,9 +44,9 @@ export function GlossaryDrawer() {
               <h4 className="text-sm font-bold text-primary uppercase tracking-wide mb-2">{cat}</h4>
               <div className="space-y-3">
                 {filtered
-                  .filter((t: GlossaryTerm) => (t?.category ?? 'Geral') === cat)
-                  .map((t: GlossaryTerm) => (
-                    <div key={t.id} className="bg-muted/50 rounded-lg p-3">
+                  .filter((t) => t.category === cat)
+                  .map((t) => (
+                    <div key={t.term} className="bg-muted/50 rounded-lg p-3">
                       <p className="font-bold text-foreground">{t.term}</p>
                       <p className="text-sm text-muted-foreground mt-1">{t.definition}</p>
                     </div>

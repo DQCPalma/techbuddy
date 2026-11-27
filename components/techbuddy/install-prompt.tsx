@@ -6,13 +6,10 @@ import { Download, X } from 'lucide-react';
 export function InstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [show, setShow] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const isStd = window.matchMedia?.('(display-mode: standalone)')?.matches ?? false;
-    setIsStandalone(isStd);
-    if (isStd) return;
+    // Already installed: the browser won't fire the event, but be explicit.
+    if (window.matchMedia?.('(display-mode: standalone)')?.matches) return;
 
     const handler = (e: any) => {
       e?.preventDefault?.();
@@ -29,7 +26,7 @@ export function InstallPrompt() {
     setShow(false);
   };
 
-  if (isStandalone || !show) return null;
+  if (!show) return null;
 
   return (
     <div className="fixed bottom-20 right-6 z-40 bg-card border border-border rounded-2xl p-4 shadow-lg max-w-xs">
