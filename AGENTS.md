@@ -7,3 +7,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## TechBuddy
+
+- Project overview, scripts and structure: `README.md`.
+- Training simulations (the "Treino Prático" apps): read `docs/SIMULATIONS.md` before touching `components/techbuddy/sim/` or `lib/sim/`.
+- Visual style: `docs/STYLE_GUIDE.md`.
+- All user-facing text is European Portuguese (pt-PT), never pt-BR.
+- `npm run check` (lint + typecheck) must pass. No new dependencies without the owner's approval.
