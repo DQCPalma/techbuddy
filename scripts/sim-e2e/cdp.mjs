@@ -83,7 +83,7 @@ export async function launch(outDir, port = 9334, size = [1400, 1000]) {
 
   const go = async (url) => { await send('Page.navigate', { url }); await sleep(2500); };
   const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${outDir}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
-  const close = () => { ws.close(); proc.kill(); };
+  const close = () => { try { ws.close(); } catch {} try { proc.kill(); } catch {} };
   // HTML5 drag and drop from the element matching (srcSel, srcText) onto (dstSel, dstText).
   const dragDrop = async (srcSel, srcText, dstSel, dstText) => {
     const ok = await ev(`(() => {
@@ -111,9 +111,10 @@ export async function launch(outDir, port = 9334, size = [1400, 1000]) {
  * the "Muito bem" screen. t.check(label, bool). t.finish() prints a summary,
  * console errors, and exits 1 on any failure.
  */
-export function runner(b, { base, module, profile = { firstName: 'Maria', lastName: 'Fernandes' } }) {
+export function runner(b, { base, module: initialModule, profile = { firstName: 'Maria', lastName: 'Fernandes' } }) {
   const results = [];
   let ready = false;
+  let mod = initialModule;
   const log = (ok, label) => {
     results.push({ ok, label });
     console.log(`${ok ? 'PASS' : 'FAIL'} ${label}`);
@@ -124,12 +125,13 @@ export function runner(b, { base, module, profile = { firstName: 'Maria', lastNa
       await b.ev(`localStorage.setItem('techbuddy-profile', ${JSON.stringify(JSON.stringify(profile))})`);
       ready = true;
     }
-    await b.go(`${base}/modulo/${module}/treino`);
+    await b.go(`${base}/modulo/${mod}/treino`);
     await b.click(await b.find('main button', title));
     await b.sleep(1500);
   };
   return {
     open,
+    setModule: (next) => { mod = next; },
     check: (label, ok) => log(!!ok, label),
     async scenario(title, fn) {
       try {
@@ -150,7 +152,7 @@ export function runner(b, { base, module, profile = { firstName: 'Maria', lastNa
 ${results.length - failed}/${results.length} passed. Console errors: ${b.errors.length}`);
       for (const e of [...new Set(b.errors.map((x) => String(x).slice(0, 300)))]) console.log('  ERR', e);
       b.close();
-      process.exit(failed || b.errors.length ? 1 : 0);
+      setTimeout(() => process.exit(failed || b.errors.length ? 1 : 0), 80);
     },
   };
 }

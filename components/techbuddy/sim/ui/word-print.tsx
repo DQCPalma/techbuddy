@@ -31,7 +31,7 @@ export function WordPrint({ children, onBack }: { children: ReactNode; onBack: (
         <div className="flex items-end gap-3">
           <button type="button" onClick={() => choose('btn:confirmprint', onBack)} className={cn(active, hl('btn:confirmprint'))}><Printer className="size-4" /> Imprimir</button>
           <label className="text-xs">Cópias
-            <input type="number" min={1} value={copies} onChange={(event) => { setCopies(event.target.value); sim.attempt('field:copies', 'type', event.target.value); }} className={cn('mt-1 block w-14 rounded border border-slate-300 p-1.5', hl('field:copies'))} />
+            <input type="number" min={1} value={copies} onFocus={(event) => event.target.select()} onChange={(event) => { setCopies(event.target.value); sim.attempt('field:copies', 'type', event.target.value); }} className={cn('mt-1 block w-14 rounded border border-slate-300 p-1.5', hl('field:copies'))} />
           </label>
         </div>
         <div className="space-y-1">

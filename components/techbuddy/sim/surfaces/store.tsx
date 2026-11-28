@@ -41,7 +41,7 @@ export function StoreSurface({ fullName, initials }: SurfaceProps) {
   return (
     <SimChrome appName="Microsoft Store" icon={<AppLogo app="microsoft-store" alt="" className="size-4" />} fullName={fullName} initials={initials}>
       <div className="bg-slate-50 text-slate-800 min-h-[440px]">
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200">
           {detail && <button type="button" aria-label="Voltar" onClick={() => setOpenApp(null)} className="rounded-md p-2 hover:bg-slate-200"><ArrowLeft className="size-4" /></button>}
           <form onSubmit={(event) => { event.preventDefault(); if (search.trim() && sim.attempt('search', 'key', 'Enter')) { setSubmitted(search.trim()); setOpenApp(null); } }} className={cn('mx-auto flex flex-1 max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5', act('search') && ring)}>
             <Search className="w-4 h-4 text-slate-400" />

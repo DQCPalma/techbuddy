@@ -42,9 +42,9 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
   const nudgeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A double click first fires two single clicks: wait before calling them wrong.
   const pendingDblNudge = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Clicks right after a success on the same element (e.g. the 2nd half of a
+  // Clicks right after a click success on the same element (e.g. the 2nd half of a
   // double click the learner didn't need) are ignored, not punished.
-  const lastSuccess = useRef<{ id: string; at: number } | null>(null);
+  const lastSuccess = useRef<{ id: string; action: SimActionType; at: number } | null>(null);
 
   const steps = scenario.steps;
   const step = completed ? null : (steps[stepIndex] ?? null);
@@ -61,9 +61,9 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
   }, []);
 
   const succeed = useCallback(
-    (id: string, successMsg: string) => {
+    (id: string, action: SimActionType, successMsg: string) => {
       if (pendingDblNudge.current) clearTimeout(pendingDblNudge.current);
-      lastSuccess.current = { id, at: Date.now() };
+      lastSuccess.current = { id, action, at: Date.now() };
       setNudge(null);
       setShowHint(false);
       setMistakes(0);
@@ -99,7 +99,16 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
         if (completed || !current) return false;
 
         const last = lastSuccess.current;
-        if (last && last.id === id && (action === 'click' || action === 'dblclick') && Date.now() - last.at < 600) return false;
+        if (
+          last &&
+          last.id === id &&
+          last.action === 'click' &&
+          (action === 'click' || action === 'dblclick') &&
+          !(id === current.target && action === current.action) &&
+          Date.now() - last.at < 600
+        ) {
+          return false;
+        }
 
         if (id === current.target && current.action === 'dblclick' && action === 'click') {
           if (pendingDblNudge.current) clearTimeout(pendingDblNudge.current);
@@ -124,27 +133,27 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
 
         if (action === 'type') {
           if (typeMatches(value ?? '', current.expectText)) {
-            succeed(id, current.success);
+            succeed(id, action, current.success);
             return true;
           }
           return false; // keep typing, no punishment
         }
         if (action === 'key') {
           if (current.key && value && sameCombo(value, current.key)) {
-            succeed(id, current.success);
+            succeed(id, action, current.success);
             return true;
           }
           return false;
         }
         if (action === 'drag') {
           if ((value ?? '') === current.dropTarget) {
-            succeed(id, current.success);
+            succeed(id, action, current.success);
             return true;
           }
           doNudge('Quase! Larga mesmo em cima do sítio certo.');
           return false;
         }
-        succeed(id, current.success);
+        succeed(id, action, current.success);
         return true;
       },
     };

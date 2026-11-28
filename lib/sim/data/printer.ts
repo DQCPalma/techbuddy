@@ -122,7 +122,7 @@ export const printer: SimScenario[] = [
     steps: [
       FILE_STEP,
       PRINT_STEP,
-      { instruction: 'No campo «Cópias» escreve: **1**', hint: 'A caixinha “Cópias”.', target: 'field:copies', action: 'type', expectText: '1', success: 'Uma cópia.' },
+      { instruction: 'No campo «Cópias» escreve: **2**', hint: 'A caixinha “Cópias”.', target: 'field:copies', action: 'type', expectText: '2', success: 'Duas cópias.' },
       printerProperties,
       { instruction: 'Escolhe **A cores**.', hint: 'Na opção «Cor».', target: 'opt:color', action: 'click', success: 'A cores.' },
       acceptProperties,

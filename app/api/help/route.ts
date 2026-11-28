@@ -126,7 +126,12 @@ export async function POST(req: Request) {
     if (!line.startsWith('data:')) return;
     const data = line.slice(5).trim();
     if (!data || data === '[DONE]') return;
-    const delta: unknown = JSON.parse(data)?.choices?.[0]?.delta?.content;
+    let delta: unknown;
+    try {
+      delta = JSON.parse(data)?.choices?.[0]?.delta?.content;
+    } catch {
+      return;
+    }
     if (typeof delta === 'string' && delta) controller.enqueue(encoder.encode(delta));
   }
   const toText = new TransformStream<Uint8Array, Uint8Array>({
