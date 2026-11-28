@@ -9,6 +9,9 @@ const PROMPT_HELP: SimHelpLink = {
 const GEMINI_HELP: SimHelpLink = {
   kind: 'article', label: 'Usar o Gemini no computador', url: 'https://support.google.com/gemini/answer/13275745?co=GENIE.Platform%3DDesktop&hl=pt',
 };
+const COPILOT_HELP: SimHelpLink = {
+  kind: 'article', label: 'Obter ajuda com o Copilot (Microsoft)', url: 'https://support.microsoft.com/pt-pt/microsoft-365-copilot/',
+};
 
 function writePrompt(prompt: string): SimStep {
   return {
@@ -95,6 +98,7 @@ export const ai: SimScenario[] = [
     title: 'Fazer uma pergunta ao Copilot',
     goal: 'Pede ao Copilot ajuda com uma tarefa do dia a dia.',
     data: { provider: 'copilot' },
+    help: [COPILOT_HELP],
     steps: [writePrompt('Como passo fotografias do telemóvel para o computador?'), sendPrompt],
   },
   {
