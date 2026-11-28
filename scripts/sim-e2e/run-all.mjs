@@ -9,6 +9,7 @@ const SUITES = [
   'scripts/sim-e2e/web-apps.test.mjs',
   'scripts/sim-e2e/social-store-security.test.mjs',
   'scripts/sim-e2e/perguntas.test.mjs',
+  'scripts/sim-e2e/quality-and-progress.test.mjs',
 ];
 
 let failed = 0;
