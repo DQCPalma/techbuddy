@@ -1,4 +1,4 @@
-import { Printer, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
+import { Globe, Printer, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Official app logos live in /public/logos (sources and licences in SOURCES.md).
@@ -44,12 +44,14 @@ const BRANDS = {
   whatsapp: { alt: 'Logótipo do WhatsApp', src: '/logos/whatsapp.svg' },
   zoom: { alt: 'Logótipo do Zoom', src: '/logos/zoom.svg' },
   netflix: { alt: 'Logótipo do Netflix', src: '/logos/netflix.svg' },
+  onedrive: { alt: 'Logótipo do Microsoft OneDrive', src: '/logos/onedrive.svg' },
 } satisfies Record<string, BrandLogo>;
 
 const GENERIC = {
   printer: { alt: 'Ícone de impressora', icon: Printer },
   'ai-tools': { alt: 'Ícone de inteligência artificial', icon: Sparkles },
   security: { alt: 'Ícone de segurança', icon: ShieldCheck },
+  'big-tech': { alt: 'Ícone Big Tech', icon: Globe },
 } satisfies Record<string, GenericLogo>;
 
 export type AppLogoKey = keyof typeof BRANDS | keyof typeof GENERIC;

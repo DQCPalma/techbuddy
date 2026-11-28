@@ -12,6 +12,9 @@ import { store } from './data/store';
 import { spotify } from './data/spotify';
 import { ai } from './data/ai';
 import { security } from './data/security';
+import { youtube } from './data/youtube';
+import { onedrive } from './data/onedrive';
+import { bigTech } from './data/big-tech';
 
 // Training scenarios per course module (module slug -> scenarios).
 const BY_MODULE: Record<string, SimScenario[]> = {
@@ -28,6 +31,9 @@ const BY_MODULE: Record<string, SimScenario[]> = {
   spotify,
   'ferramentas-ia': ai,
   'seguranca-online': security,
+  youtube,
+  onedrive,
+  'big-tech': bigTech,
 };
 
 export function getScenarios(moduleSlug: string): SimScenario[] {

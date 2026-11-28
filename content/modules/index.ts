@@ -12,6 +12,9 @@ import { microsoftStore } from './microsoft-store';
 import { spotify } from './spotify';
 import { ferramentasIa } from './ferramentas-ia';
 import { segurancaOnline } from './seguranca-online';
+import { youtube } from './youtube';
+import { onedrive } from './onedrive';
+import { bigTech } from './big-tech';
 
 // Order here is the order shown on the home page.
 export const MODULES: ModuleContent[] = [
@@ -21,11 +24,14 @@ export const MODULES: ModuleContent[] = [
   word,
   excel,
   googleKeep,
+  onedrive,
   impressora,
+  youtube,
   facebook,
   instagram,
   microsoftStore,
   spotify,
   ferramentasIa,
   segurancaOnline,
+  bigTech,
 ];

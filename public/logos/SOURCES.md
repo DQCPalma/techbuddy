@@ -32,3 +32,4 @@ How we checked that each logo is current: the logo in each app's English Wikiped
 | `whatsapp.svg` | WhatsApp | Wikimedia Commons (`File:WhatsApp.svg`) |
 | `zoom.svg` | Zoom | Wikimedia Commons (`File:Zoom_Logo_2022.svg`) |
 | `netflix.svg` | Netflix | Wikimedia Commons (`File:Netflix_2016_N_logo.svg`) |
+| `onedrive.svg` | Microsoft OneDrive | Wikimedia Commons (`File:Microsoft_Office_OneDrive_(2019–2025).svg`) |

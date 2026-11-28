@@ -17,7 +17,11 @@ export type SimApp =
   | 'store'
   | 'spotify'
   | 'ai'
-  | 'security';
+  | 'security'
+  | 'youtube'
+  | 'onedrive'
+  | 'big-tech'
+  | 'win11-desktop';
 
 /**
  * - click / dblclick / rightclick: mouse gestures on `target`.
