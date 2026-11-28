@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { HelpCircle, X, Send, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { HelpCircle, X, Send, Loader2, MessagesSquare } from 'lucide-react';
+import { askAssistant } from '@/lib/assistant';
 
 export function HelpButton({ context }: { context?: string }) {
   const [open, setOpen] = useState(false);
@@ -15,28 +17,13 @@ export function HelpButton({ context }: { context?: string }) {
   }, [open]);
 
   const askHelp = async () => {
-    if (!question.trim()) return;
+    if (loading || !question.trim()) return;
     setLoading(true);
     setAnswer('');
     try {
-      const res = await fetch('/api/help', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, context: context ?? '' }),
-      });
-      if (!res.ok || !res.body) throw new Error('Erro ao pedir ajuda');
-      // The server streams plain text; append chunks as they arrive.
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let result = '';
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        result += decoder.decode(value, { stream: true });
-        setAnswer(result);
-      }
-    } catch {
-      setAnswer('Desculpa, não consegui obter ajuda neste momento. Tenta novamente.');
+      await askAssistant({ question, context: context ?? '' }, setAnswer);
+    } catch (e) {
+      setAnswer((e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -84,6 +71,9 @@ export function HelpButton({ context }: { context?: string }) {
                   {answer}
                 </div>
               )}
+              <Link href="/perguntas" className="mt-3 inline-flex items-center gap-1.5 text-sm text-primary font-medium hover:underline">
+                <MessagesSquare className="w-4 h-4" /> Ter uma conversa completa na página Perguntas
+              </Link>
             </div>
           </div>
         </div>

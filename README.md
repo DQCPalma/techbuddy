@@ -4,7 +4,7 @@ Plataforma de aprendizagem digital, em Português de Portugal, para quem está a
 
 - 13 módulos, 38 lições e um glossário
 - Treino prático com simulações guiadas, passo a passo
-- Assistente "Preciso de ajuda", com IA (OpenAI)
+- Página de Perguntas com pesquisa nas lições, treinos e glossário e conversa com o assistente (OpenAI)
 - Progresso guardado no próprio browser: sem contas e sem base de dados
 - Instalável como app (PWA), com tema claro e escuro
 
@@ -24,7 +24,7 @@ cp .env.example .env.local   # e preenche OPENAI_API_KEY
 npm run dev                  # http://localhost:3000
 ```
 
-Sem `OPENAI_API_KEY` a app funciona na mesma. Só o botão de ajuda responde com uma mensagem de erro.
+Sem `OPENAI_API_KEY`, a pesquisa no curso continua disponível. A conversa com o assistente e o botão «Preciso de ajuda» precisam da chave. O assistente tem um limite de 30 pedidos por endereço IP e por 10 minutos, mantido em memória em cada instância do servidor.
 
 ### Variáveis de ambiente
 
@@ -50,6 +50,7 @@ Sem `OPENAI_API_KEY` a app funciona na mesma. Só o botão de ajuda responde com
 ```
 app/                      Rotas (App Router)
   page.tsx                Início: lista de módulos e progresso
+  perguntas/              Pesquisa no curso e conversa com o assistente
   modulo/[slug]/          Página do módulo
     licao/[lessonSlug]/   Lição e quiz
     treino/               Simulações do módulo

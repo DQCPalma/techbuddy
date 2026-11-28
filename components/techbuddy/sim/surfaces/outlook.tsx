@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { useSim } from '../sim-context';
+import { normalizeText, useSim } from '../sim-context';
 import { SimChrome } from '../sim-chrome';
+import { AppLogo } from '@/components/techbuddy/app-logo';
+import { HIGHLIGHT } from '../ui/highlight';
 import type { SurfaceProps } from '@/lib/sim/types';
 import {
   Mail, Calendar as CalIcon, Search, Plus, Inbox, Send, FileText, Trash2,
-  Reply, Forward, FolderPlus, FolderInput, Flag, X, Folder,
+  Reply, Forward, FolderPlus, FolderInput, Flag, X, Folder, ChevronDown,
 } from 'lucide-react';
 
 interface Email {
@@ -18,9 +20,9 @@ interface CFolder { id: string; name: string; }
 
 const SYS_FOLDERS = [
   { id: 'inbox', name: 'Caixa de entrada', icon: Inbox },
-  { id: 'sent', name: 'Enviados', icon: Send },
+  { id: 'sent', name: 'Itens Enviados', icon: Send },
   { id: 'drafts', name: 'Rascunhos', icon: FileText },
-  { id: 'trash', name: 'Lixo', icon: Trash2 },
+  { id: 'trash', name: 'Itens Eliminados', icon: Trash2 },
 ];
 
 const DEFAULT_EMAILS: Email[] = [
@@ -39,6 +41,9 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
   const [folder, setFolder] = useState<string>('inbox');
   const [openId, setOpenId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
+  const [folderMenu, setFolderMenu] = useState(false);
+  const [recipientConfirmed, setRecipientConfirmed] = useState(false);
 
   const [compose, setCompose] = useState<{ open: boolean; to: string; subject: string; body: string }>({ open: false, to: '', subject: '', body: '' });
   const [newFolder, setNewFolder] = useState<{ active: boolean; name: string }>({ active: false, name: '' });
@@ -47,9 +52,9 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
   const [eventModal, setEventModal] = useState<{ open: boolean; title: string; date: string }>({ open: false, title: '', date: '' });
 
   const act = (id: string) => sim.isActive(id);
-  const ring = 'relative z-20 ring-2 ring-primary ring-offset-1 rounded animate-sim-pulse';
+  const ring = HIGHLIGHT;
 
-  const visibleEmails = emails.filter((e) => e.folder === folder && (search.trim() === '' || (e.subject + e.from + e.preview).toLowerCase().includes(search.toLowerCase())));
+  const visibleEmails = emails.filter((e) => e.folder === folder && normalizeText(`${e.subject} ${e.from} ${e.preview}`).includes(normalizeText(submittedSearch)));
   const openEmail = emails.find((e) => e.id === openId) || null;
 
   const click = (id: string, effect?: () => void) => {
@@ -57,40 +62,46 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
   };
 
   return (
-    <SimChrome appName={`Outlook — ${email}`} icon={<span className="text-sky-600">✉</span>} fullName={fullName} initials={initials}>
+    <SimChrome appName={`Outlook — ${email}`} icon={<AppLogo app="outlook" alt="" className="size-4" />} fullName={fullName} initials={initials}>
       <div className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
         {/* Ribbon */}
-        <div className="flex items-center gap-2 px-3 py-2 bg-sky-700 text-white">
+        <div className="flex items-center gap-3 border-b border-slate-200 bg-sky-50 px-3 py-2 text-slate-900">
+          <span className="rounded px-2 py-1 font-semibold text-sky-900">Base</span>
+          {view === 'mail' && (
           <button
-            onClick={() => click('btn:newmail', () => setCompose({ open: true, to: '', subject: '', body: '' }))}
-            className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-sm font-medium', act('btn:newmail') && ring)}
+            onClick={() => click('btn:newmail', () => { setRecipientConfirmed(false); setCompose({ open: true, to: '', subject: '', body: '' }); })}
+            className={cn('inline-flex items-center gap-1.5 rounded-lg bg-sky-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-900', act('btn:newmail') && ring)}
           >
-            <Plus className="w-4 h-4" /> Novo email
+            <Plus className="w-4 h-4" /> Novo e-mail
           </button>
-          <div className="flex-1 relative max-w-xs">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-white/70" />
+          )}
+          <div className="relative ml-auto max-w-xs flex-1">
+            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-600" />
             <input
+              aria-label="Procurar"
               value={search}
               onChange={(e) => { setSearch(e.target.value); sim.attempt('search', 'type', e.target.value); }}
+              onKeyDown={(event) => { if (event.key === 'Enter' && sim.attempt('search', 'key', 'Enter')) setSubmittedSearch(search); }}
               placeholder="Procurar"
-              className={cn('w-full pl-8 pr-2 py-1.5 rounded-md bg-white/15 placeholder-white/60 text-sm text-white outline-none', act('search') && ring)}
+              className={cn('w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2 text-sm outline-none', act('search') && ring)}
             />
-          </div>
-          <div className="flex items-center gap-1">
-            <button onClick={() => click('nav:mail', () => { setView('mail'); })} className={cn('p-1.5 rounded-md hover:bg-white/15', view === 'mail' && 'bg-white/20', act('nav:mail') && ring)} title="Email"><Mail className="w-4 h-4" /></button>
-            <button onClick={() => click('nav:calendar', () => { setView('calendar'); })} className={cn('p-1.5 rounded-md hover:bg-white/15', view === 'calendar' && 'bg-white/20', act('nav:calendar') && ring)} title="Calendário"><CalIcon className="w-4 h-4" /></button>
           </div>
         </div>
 
         <div className="flex h-[420px]">
-          {/* Sidebar */}
-          <div className="w-44 shrink-0 border-r border-slate-200 dark:border-slate-700 p-2 overflow-y-auto bg-slate-50 dark:bg-slate-800/50">
-            <button
-              onClick={() => click('btn:newfolder', () => setNewFolder({ active: true, name: '' }))}
-              className={cn('w-full inline-flex items-center gap-2 px-2 py-1.5 mb-2 rounded-md text-xs font-medium text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-900/20', act('btn:newfolder') && ring)}
-            >
-              <FolderPlus className="w-4 h-4" /> Nova pasta
+          <nav aria-label="Aplicações do Outlook" className="flex w-11 shrink-0 flex-col gap-1 border-r border-slate-200 bg-slate-50 p-1">
+            <button type="button" aria-label="Correio" onClick={() => click('nav:mail', () => setView('mail'))} className={cn('rounded-lg p-2 hover:bg-sky-100', view === 'mail' && 'bg-sky-100 text-sky-900')}><Mail className="size-4" /></button>
+            <button type="button" aria-label="Calendário" title="Calendário" onClick={() => click('nav:calendar', () => setView('calendar'))} className={cn('rounded-lg p-2 hover:bg-sky-100', view === 'calendar' && 'bg-sky-100 text-sky-900', act('nav:calendar') && ring)}><CalIcon className="size-4" /></button>
+          </nav>
+          {view === 'mail' && <div className="relative w-28 shrink-0 border-r border-slate-200 bg-slate-50 p-2 sm:w-44">
+            <button type="button" title={email} onContextMenu={(event) => { event.preventDefault(); if (sim.attempt('account:mail', 'rightclick')) setFolderMenu(true); }} className={cn('mb-2 flex w-full items-center gap-1 rounded px-1 py-1 text-left text-xs font-semibold hover:bg-slate-100', act('account:mail') && ring)}>
+              <ChevronDown className="size-3.5 shrink-0" /> <span className="truncate">{email}</span>
             </button>
+            {folderMenu && (
+              <div className="absolute left-2 top-8 z-30 w-40 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                <button type="button" onClick={() => click('btn:newfolder', () => { setNewFolder({ active: true, name: '' }); setFolderMenu(false); })} className={cn('flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-slate-100', act('btn:newfolder') && ring)}><FolderPlus className="size-4" /> Criar nova pasta</button>
+              </div>
+            )}
             {SYS_FOLDERS.map((f) => {
               const Icon = f.icon;
               const count = emails.filter((e) => e.folder === f.id && e.unread).length;
@@ -122,27 +133,25 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
                   autoFocus
                   value={newFolder.name}
                   onChange={(e) => { setNewFolder((p) => ({ ...p, name: e.target.value })); sim.attempt('field:foldername', 'type', e.target.value); }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setNewFolder({ active: false, name: '' });
+                    if (event.key === 'Enter' && newFolder.name.trim() && sim.attempt('field:foldername', 'key', 'Enter')) {
+                      setFolders((previous) => [...previous, { id: 'cf_' + String(Date.now()), name: newFolder.name.trim() }]);
+                      setNewFolder({ active: false, name: '' });
+                    }
+                  }}
                   placeholder="Nome da pasta"
                   className={cn('w-full px-2 py-1.5 rounded-md border border-sky-400 text-sm bg-white dark:bg-slate-900 outline-none', act('field:foldername') && ring)}
                 />
-                <button
-                  onClick={() => click('btn:createfolder', () => {
-                    const name = newFolder.name.trim() || 'Nova pasta';
-                    const id = 'cf_' + Math.random().toString(36).slice(2, 7);
-                    setFolders((p) => [...p, { id, name }]);
-                    setNewFolder({ active: false, name: '' });
-                  })}
-                  className={cn('mt-1 w-full px-2 py-1 rounded-md bg-sky-600 text-white text-xs font-medium', act('btn:createfolder') && ring)}
-                >Criar pasta</button>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* Main */}
           {view === 'mail' ? (
             <>
               {/* List */}
-              <div className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-700 overflow-y-auto">
+              <div className="w-32 shrink-0 overflow-y-auto border-r border-slate-200 sm:w-60">
                 {visibleEmails.length === 0 && <div className="p-4 text-xs text-slate-400 text-center">Sem mensagens nesta pasta.</div>}
                 {visibleEmails.map((e) => (
                   <button
@@ -176,8 +185,8 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
                 ) : (
                   <div className="p-4">
                     <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-                      <button onClick={() => click('btn:reply', () => setCompose({ open: true, to: openEmail.fromEmail, subject: 'Re: ' + openEmail.subject, body: '' }))} className={cn('inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200', act('btn:reply') && ring)}><Reply className="w-3.5 h-3.5" /> Responder</button>
-                      <button onClick={() => click('btn:forward', () => setCompose({ open: true, to: '', subject: 'Enc: ' + openEmail.subject, body: '\n\n--- Mensagem reencaminhada ---\n' + openEmail.body }))} className={cn('inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200', act('btn:forward') && ring)}><Forward className="w-3.5 h-3.5" /> Reencaminhar</button>
+                      <button onClick={() => click('btn:reply', () => { setRecipientConfirmed(true); setCompose({ open: true, to: openEmail.fromEmail, subject: 'Re: ' + openEmail.subject, body: '' }); })} className={cn('inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200', act('btn:reply') && ring)}><Reply className="w-3.5 h-3.5" /> Responder</button>
+                      <button onClick={() => click('btn:forward', () => { setRecipientConfirmed(false); setCompose({ open: true, to: '', subject: 'Enc: ' + openEmail.subject, body: '\n\n--- Mensagem reencaminhada ---\n' + openEmail.body }); })} className={cn('inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200', act('btn:forward') && ring)}><Forward className="w-3.5 h-3.5" /> Reencaminhar</button>
                       <div className="relative">
                         <button onClick={() => click('btn:move', () => setMoveOpen((o) => !o))} className={cn('inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200', act('btn:move') && ring)}><FolderInput className="w-3.5 h-3.5" /> Mover</button>
                         {moveOpen && (
@@ -218,7 +227,7 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
                 {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => <div key={i} className="text-[10px] font-semibold text-slate-400 py-1">{d}</div>)}
                 {Array.from({ length: 30 }).map((_, i) => {
                   const day = i + 1;
-                  const ev = events.find((e) => e.date === String(day));
+                  const ev = events.find((e) => Number(e.date.split('/')[0]) === day);
                   return (
                     <div key={i} className="aspect-square border border-slate-100 dark:border-slate-800 rounded text-[11px] p-1 text-left relative">
                       <span className="text-slate-400">{day}</span>
@@ -233,30 +242,29 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
 
         {/* Compose modal */}
         {compose.open && (
-          <div className="absolute inset-0 z-40 flex items-end sm:items-center justify-center bg-black/30 p-3">
-            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-2.5 bg-sky-700 text-white">
-                <span className="text-sm font-medium">Nova mensagem</span>
-                <button onClick={() => setCompose((c) => ({ ...c, open: false }))} className="p-1 hover:bg-white/15 rounded"><X className="w-4 h-4" /></button>
+          <div className="absolute inset-y-14 left-12 right-3 z-20 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg sm:left-[15rem]">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-sky-50 px-4 py-2.5">
+              <button disabled={!recipientConfirmed} onClick={() => click('btn:send', () => {
+                setEmails((prev) => [...prev, { id: 'sent_' + String(Date.now()), from: fullName || 'Eu', fromEmail: email, subject: compose.subject || '(sem assunto)', preview: compose.body.slice(0, 50), body: compose.body, folder: 'sent', unread: false, flagged: false }]);
+                setCompose({ open: false, to: '', subject: '', body: '' });
+              })} className={cn('inline-flex items-center gap-1.5 rounded-lg bg-sky-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50', act('btn:send') && ring)}><Send className="size-4" /> Enviar</button>
+              <button aria-label="Fechar mensagem" onClick={() => setCompose((c) => ({ ...c, open: false }))} className="rounded p-1 hover:bg-slate-100"><X className="size-4" /></button>
               </div>
               <div className="p-4 space-y-2">
-                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <span className="text-xs text-slate-400 w-14">Para</span>
-                  <input value={compose.to} onChange={(e) => { setCompose((c) => ({ ...c, to: e.target.value })); sim.attempt('field:to', 'type', e.target.value); }} className={cn('flex-1 text-sm outline-none bg-transparent', act('field:to') && ring)} placeholder="destinatario@email.pt" />
-                </div>
-                <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <span className="text-xs text-slate-400 w-14">Assunto</span>
-                  <input value={compose.subject} onChange={(e) => { setCompose((c) => ({ ...c, subject: e.target.value })); sim.attempt('field:subject', 'type', e.target.value); }} className={cn('flex-1 text-sm outline-none bg-transparent', act('field:subject') && ring)} placeholder="Assunto do email" />
-                </div>
-                <textarea value={compose.body} onChange={(e) => { setCompose((c) => ({ ...c, body: e.target.value })); sim.attempt('field:body', 'type', e.target.value); }} rows={4} className={cn('w-full text-sm outline-none bg-transparent resize-none', act('field:body') && ring)} placeholder="Escreve a tua mensagem..." />
-                <div className="flex justify-end">
-                  <button onClick={() => click('btn:send', () => {
-                    setEmails((prev) => [...prev, { id: 'sent_' + Math.random().toString(36).slice(2, 6), from: fullName || 'Eu', fromEmail: email, subject: compose.subject || '(sem assunto)', preview: compose.body.slice(0, 50), body: compose.body, folder: 'sent', unread: false, flagged: false }]);
-                    setCompose({ open: false, to: '', subject: '', body: '' });
-                  })} className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-sky-600 text-white text-sm font-medium', act('btn:send') && ring)}><Send className="w-4 h-4" /> Enviar</button>
-                </div>
+                <label className="flex items-center gap-2 border-b border-slate-200 pb-2">
+                  <span className="w-14 text-xs font-medium">Para</span>
+                  {recipientConfirmed ? <span className="truncate rounded-md bg-sky-50 px-2 py-1 text-sm text-sky-900">{compose.to}</span> : (
+                    <input value={compose.to} onChange={(e) => { setCompose((c) => ({ ...c, to: e.target.value })); sim.attempt('field:to', 'type', e.target.value); }} onKeyDown={(event) => {
+                      if (event.key === 'Enter' && compose.to.includes('@') && sim.attempt('field:to', 'key', 'Enter')) setRecipientConfirmed(true);
+                    }} className={cn('min-w-0 flex-1 bg-transparent text-sm outline-none', act('field:to') && ring)} />
+                  )}
+                </label>
+                <label className="flex items-center gap-2 border-b border-slate-200 pb-2">
+                  <span className="w-14 text-xs font-medium">Assunto</span>
+                  <input value={compose.subject} onChange={(e) => { setCompose((c) => ({ ...c, subject: e.target.value })); sim.attempt('field:subject', 'type', e.target.value); }} className={cn('min-w-0 flex-1 bg-transparent text-sm outline-none', act('field:subject') && ring)} />
+                </label>
+                <textarea aria-label="Corpo da mensagem" value={compose.body} onChange={(e) => { setCompose((c) => ({ ...c, body: e.target.value })); sim.attempt('field:body', 'type', e.target.value); }} rows={6} className={cn('w-full resize-none bg-transparent text-sm outline-none', act('field:body') && ring)} />
               </div>
-            </div>
           </div>
         )}
 
@@ -267,8 +275,8 @@ export function OutlookSurface({ scenario, fullName, initials, email }: SurfaceP
               <div className="flex items-center justify-between px-4 py-2.5 bg-sky-700 text-white"><span className="text-sm font-medium">Novo evento</span><button onClick={() => setEventModal((c) => ({ ...c, open: false }))} className="p-1 hover:bg-white/15 rounded"><X className="w-4 h-4" /></button></div>
               <div className="p-4 space-y-3">
                 <div><label className="text-xs text-slate-400">Título</label><input value={eventModal.title} onChange={(e) => { setEventModal((c) => ({ ...c, title: e.target.value })); sim.attempt('field:eventtitle', 'type', e.target.value); }} className={cn('w-full mt-1 px-2 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-sm bg-transparent outline-none', act('field:eventtitle') && ring)} placeholder="Ex: Consulta médica" /></div>
-                <div><label className="text-xs text-slate-400">Dia</label><input value={eventModal.date} onChange={(e) => { setEventModal((c) => ({ ...c, date: e.target.value })); sim.attempt('field:eventdate', 'type', e.target.value); }} className={cn('w-full mt-1 px-2 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-sm bg-transparent outline-none', act('field:eventdate') && ring)} placeholder="Ex: 7" /></div>
-                <button onClick={() => click('btn:saveevent', () => { setEvents((p) => [...p, { title: eventModal.title || 'Evento', date: eventModal.date || '1' }]); setEventModal({ open: false, title: '', date: '' }); })} className={cn('w-full px-4 py-2 rounded-md bg-sky-600 text-white text-sm font-medium', act('btn:saveevent') && ring)}>Guardar evento</button>
+                <label className="block text-xs text-slate-600">Data de início<input value={eventModal.date} onChange={(e) => { setEventModal((c) => ({ ...c, date: e.target.value })); sim.attempt('field:eventdate', 'type', e.target.value); }} className={cn('mt-1 block w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm', act('field:eventdate') && ring)} placeholder="DD/MM/AAAA" /></label>
+                <button onClick={() => click('btn:saveevent', () => { setEvents((p) => [...p, { title: eventModal.title, date: eventModal.date }]); setEventModal({ open: false, title: '', date: '' }); })} className={cn('rounded-md bg-sky-800 px-4 py-2 text-sm font-medium text-white', act('btn:saveevent') && ring)}>Guardar</button>
               </div>
             </div>
           </div>

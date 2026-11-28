@@ -1,17 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { Globe, Search } from 'lucide-react';
+import { AppLogo } from '@/components/techbuddy/app-logo';
 import { cn } from '@/lib/utils';
-import { useSim } from '../sim-context';
-import { SimChrome } from '../sim-chrome';
 import type { SurfaceProps } from '@/lib/sim/types';
-import {
-  ArrowLeft, ArrowRight, RotateCw, Home, Star, Lock, Plus, Search, Globe,
-} from 'lucide-react';
-
-// A simplified but realistic Chrome-like browser. Typing a web address and
-// pressing "Ir" navigates to a matching page; a Google home lets the learner
-// search and open results. Bookmarks can be saved with the star.
+import { useSim } from '../sim-context';
+import { BrowserWindow } from '../ui/browser-window';
+import { HIGHLIGHT } from '../ui/highlight';
 
 type PageId = 'newtab' | 'google' | 'results' | 'cp' | 'meteo' | 'cm';
 
@@ -33,98 +29,134 @@ function matchPage(input: string): PageId {
   return 'google';
 }
 
-export function ChromeSurface({ scenario, fullName, initials }: SurfaceProps) {
+interface Tab {
+  pages: PageId[];
+  position: number;
+}
+
+export function ChromeSurface({ scenario, initials }: SurfaceProps) {
   const sim = useSim();
-  const data = scenario.data ?? {};
-  const [page, setPage] = useState<PageId>(data.startPage ?? 'newtab');
-  const [addr, setAddr] = useState('');
-  const [, setHistory] = useState<PageId[]>(['newtab']);
+  const [tabs, setTabs] = useState<Tab[]>([{ pages: [scenario.data?.startPage ?? 'newtab'], position: 0 }]);
+  const [activeTab, setActiveTab] = useState(0);
+  const [addr, setAddr] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [bookmarked, setBookmarked] = useState(false);
-
-  const act = (id: string) => sim.isActive(id);
-  const ring = 'relative z-20 ring-2 ring-primary ring-offset-1 rounded animate-sim-pulse';
-  const click = (id: string, effect?: () => void) => { if (sim.attempt(id, 'click')) effect?.(); };
-
-  const go = (p: PageId) => { setPage(p); setHistory((h) => [...h, p]); setBookmarked(false); };
+  const [reload, setReload] = useState(0);
+  const [bookmarks, setBookmarks] = useState<PageId[]>([]);
+  const [marking, setMarking] = useState(false);
+  const tab = tabs[activeTab];
+  const page = tab.pages[tab.position];
   const navUrl = PAGES[page].url;
+  const act = (id: string) => sim.isActive(id);
+  const ring = HIGHLIGHT;
+  const click = (id: string, effect: () => void) => { if (sim.attempt(id, 'click')) effect(); };
+
+  function changeTab(next: Tab) {
+    setTabs((previous) => previous.map((item, index) => index === activeTab ? next : item));
+    setAddr(null);
+    setMarking(false);
+  }
+
+  function go(next: PageId) {
+    changeTab({ pages: [...tab.pages.slice(0, tab.position + 1), next], position: tab.position + 1 });
+  }
 
   return (
-    <SimChrome appName="Google Chrome" icon={<Globe className="w-4 h-4 text-sky-500" />} fullName={fullName} initials={initials}>
-      <div className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-        {/* Tab strip */}
-        <div className="flex items-end gap-1 px-2 pt-2 bg-slate-100 dark:bg-slate-800">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-t-lg bg-white dark:bg-slate-900 text-xs max-w-[180px]">
-            <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">{PAGES[page].title}</span>
+    <BrowserWindow
+      tabs={tabs.map((item) => ({
+        title: PAGES[item.pages[item.position]].title,
+        icon: item.pages[item.position] === 'newtab' ? <AppLogo app="google-chrome" alt="" className="size-4" /> : <Globe className="size-3.5 text-slate-500" />,
+      }))}
+      activeTab={activeTab}
+      url={navUrl}
+      initials={initials}
+      canGoBack={tab.position > 0}
+      canGoForward={tab.position < tab.pages.length - 1}
+      onBack={() => changeTab({ ...tab, position: tab.position - 1 })}
+      onForward={() => changeTab({ ...tab, position: tab.position + 1 })}
+      onReload={() => setReload((previous) => previous + 1)}
+      onNewTab={() => {
+        setTabs((previous) => [...previous, { pages: ['newtab'], position: 0 }]);
+        setActiveTab(tabs.length);
+        setAddr(null);
+        setMarking(false);
+      }}
+      onTab={(index) => { setActiveTab(index); setAddr(null); setMarking(false); }}
+      onCloseTab={(index) => {
+        if (tabs.length <= 1) return;
+        setTabs((previous) => previous.filter((_, item) => index !== item));
+        setActiveTab(Math.max(0, index <= activeTab ? activeTab - 1 : activeTab));
+        setAddr(null);
+        setMarking(false);
+      }}
+      starred={marking || bookmarks.includes(page)}
+      onStar={() => setMarking(true)}
+      addressBar={
+        <input
+          aria-label="Barra de endereço"
+          autoFocus={page === 'newtab'}
+          value={addr ?? navUrl}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => { setAddr(event.target.value); sim.attempt('browser:address', 'type', event.target.value); }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && addr?.trim() && sim.attempt('browser:address', 'key', 'Enter')) {
+              go(matchPage(addr));
+              event.currentTarget.blur();
+            }
+          }}
+          placeholder="Pesquise no Google ou escreva um URL"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+        />
+      }
+    >
+      {marking && (
+        <div role="dialog" aria-label="Marcador adicionado" className="absolute right-3 top-2 z-30 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
+          <p className="font-semibold">Marcador adicionado</p>
+          <p className="mt-1 text-sm text-slate-700">{PAGES[page].title}</p>
+          <button type="button" onClick={() => click('dialog:bookmark-done', () => { setBookmarks((previous) => [...previous, page]); setMarking(false); })} className={cn('mt-4 rounded-lg bg-blue-800 px-4 py-2 text-white', act('dialog:bookmark-done') && ring)}>Concluído</button>
+        </div>
+      )}
+    {/* Page content */}
+    <div className="h-[360px] overflow-y-auto" key={reload}>
+      {page === 'newtab' && (
+        <div className="h-full flex flex-col items-center justify-center gap-4">
+          <p className="text-3xl font-bold tracking-tight text-slate-300">Novo separador</p>
+          <p className="text-sm text-slate-400">Escreve um endereço na barra de cima para abrires um site.</p>
+        </div>
+      )}
+      {page === 'google' && (
+        <div className="h-full flex flex-col items-center justify-center gap-5 px-6">
+          <AppLogo app="google" className="size-14" />
+          <div className={cn('w-full max-w-md flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-300 shadow-sm', act('search') && ring)}>
+            <Search className="w-4 h-4 text-slate-400" />
+            <input value={query} onChange={(e) => { setQuery(e.target.value); sim.attempt('search', 'type', e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && query.trim() && sim.attempt('search', 'key', 'Enter')) go('results'); }} placeholder="Pesquisar no Google" className="flex-1 bg-transparent text-sm outline-none" />
           </div>
-          <button onClick={() => click('btn:newtab', () => { setPage('newtab'); setAddr(''); })} className={cn('p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700', act('btn:newtab') && ring)} title="Novo separador"><Plus className="w-3.5 h-3.5" /></button>
+                      </div>
+      )}
+      {page === 'results' && (
+        <div className="p-5 space-y-4 max-w-2xl">
+          <p className="text-sm text-slate-600">Resultados da pesquisa</p>
+          <button onClick={() => click('result:r1', () => go('cp'))} className={cn('block text-left w-full p-2 rounded-lg hover:bg-slate-50', act('result:r1') && ring)}>
+            <p className="text-xs text-emerald-700">cp.pt</p>
+            <p className="text-lg text-sky-700 font-medium">CP — Comboios de Portugal</p>
+            <p className="text-sm text-slate-500">Compra bilhetes, consulta horários e preços dos comboios em Portugal.</p>
+          </button>
+          <button onClick={() => click('result:r2', () => go('meteo'))} className={cn('block text-left w-full p-2 rounded-lg hover:bg-slate-50', act('result:r2') && ring)}>
+            <p className="text-xs text-emerald-700">ipma.pt</p>
+            <p className="text-lg text-sky-700 font-medium">Meteorologia — Previsão do tempo</p>
+            <p className="text-sm text-slate-500">Previsão do estado do tempo para hoje e para os próximos dias.</p>
+          </button>
         </div>
-
-        {/* Toolbar */}
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-700">
-          <button onClick={() => click('btn:back', () => { setHistory((h) => { if (h.length > 1) { const nh = h.slice(0, -1); setPage(nh[nh.length - 1]); return nh; } return h; }); })} className={cn('p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800', act('btn:back') && ring)}><ArrowLeft className="w-4 h-4" /></button>
-          <button className="p-1.5 rounded-full text-slate-300"><ArrowRight className="w-4 h-4" /></button>
-          <button onClick={() => click('btn:reload', () => {})} className={cn('p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800', act('btn:reload') && ring)}><RotateCw className="w-4 h-4" /></button>
-          <button onClick={() => click('btn:home', () => go('google'))} className={cn('p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800', act('btn:home') && ring)}><Home className="w-4 h-4" /></button>
-          <div className={cn('flex-1 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800', act('address') && ring)}>
-            <Lock className="w-3.5 h-3.5 text-slate-400" />
-            <input
-              value={act('address') ? addr : (addr || navUrl)}
-              onChange={(e) => { setAddr(e.target.value); sim.attempt('address', 'type', e.target.value); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && addr.trim()) go(matchPage(addr)); }}
-              placeholder="Escreve um endereço ou pesquisa"
-              className="flex-1 bg-transparent text-sm outline-none"
-            />
-            <button onClick={() => click('btn:go', () => { if (addr.trim()) go(matchPage(addr)); })} className={cn('text-xs font-medium text-sky-600 px-2 py-0.5 rounded', act('btn:go') && ring)}>Ir</button>
+      )}
+      {(page === 'cp' || page === 'meteo' || page === 'cm') && (
+        <div className="p-6">
+          <div className="rounded-xl bg-gradient-to-br from-sky-600 to-indigo-600 text-white p-6 mb-4">
+            <p className="text-2xl font-bold">{PAGES[page].title}</p>
+            <p className="text-sm text-white/80 mt-1">{PAGES[page].url}</p>
           </div>
-          <button onClick={() => click('btn:bookmark', () => setBookmarked(true))} className={cn('p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800', bookmarked && 'text-amber-500', act('btn:bookmark') && ring)}><Star className={cn('w-4 h-4', bookmarked && 'fill-amber-500')} /></button>
+          <p className="text-sm text-slate-500">Chegaste ao site com sucesso. Esta é uma página de treino segura.</p>
         </div>
-
-        {/* Page content */}
-        <div className="h-[360px] overflow-y-auto">
-          {page === 'newtab' && (
-            <div className="h-full flex flex-col items-center justify-center gap-4">
-              <p className="text-3xl font-bold tracking-tight text-slate-300 dark:text-slate-600">Novo separador</p>
-              <p className="text-sm text-slate-400">Escreve um endereço na barra de cima para abrires um site.</p>
-            </div>
-          )}
-          {page === 'google' && (
-            <div className="h-full flex flex-col items-center justify-center gap-5 px-6">
-              <p className="text-5xl font-bold tracking-tight"><span className="text-sky-500">G</span><span className="text-red-500">o</span><span className="text-amber-500">o</span><span className="text-sky-500">g</span><span className="text-emerald-500">l</span><span className="text-red-500">e</span></p>
-              <div className={cn('w-full max-w-md flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-300 dark:border-slate-700 shadow-sm', act('search') && ring)}>
-                <Search className="w-4 h-4 text-slate-400" />
-                <input value={query} onChange={(e) => { setQuery(e.target.value); sim.attempt('search', 'type', e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && query.trim()) go('results'); }} placeholder="Pesquisar no Google" className="flex-1 bg-transparent text-sm outline-none" />
-              </div>
-              <button onClick={() => click('btn:googlesearch', () => { if (query.trim()) go('results'); })} className={cn('px-4 py-2 rounded-md bg-slate-100 dark:bg-slate-800 text-sm font-medium', act('btn:googlesearch') && ring)}>Pesquisa Google</button>
-            </div>
-          )}
-          {page === 'results' && (
-            <div className="p-5 space-y-4 max-w-2xl">
-              <p className="text-xs text-slate-400">Cerca de 2 340 000 resultados</p>
-              <button onClick={() => click('result:r1', () => go('cp'))} className={cn('block text-left w-full p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800', act('result:r1') && ring)}>
-                <p className="text-xs text-emerald-700">cp.pt</p>
-                <p className="text-lg text-sky-700 dark:text-sky-400 font-medium">CP — Comboios de Portugal</p>
-                <p className="text-sm text-slate-500">Compra bilhetes, consulta horários e preços dos comboios em Portugal.</p>
-              </button>
-              <button onClick={() => click('result:r2', () => go('meteo'))} className={cn('block text-left w-full p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800', act('result:r2') && ring)}>
-                <p className="text-xs text-emerald-700">ipma.pt</p>
-                <p className="text-lg text-sky-700 dark:text-sky-400 font-medium">Meteorologia — Previsão do tempo</p>
-                <p className="text-sm text-slate-500">Previsão do estado do tempo para hoje e para os próximos dias.</p>
-              </button>
-            </div>
-          )}
-          {(page === 'cp' || page === 'meteo' || page === 'cm') && (
-            <div className="p-6">
-              <div className="rounded-xl bg-gradient-to-br from-sky-600 to-indigo-600 text-white p-6 mb-4">
-                <p className="text-2xl font-bold">{PAGES[page].title}</p>
-                <p className="text-sm text-white/80 mt-1">{PAGES[page].url}</p>
-              </div>
-              <p className="text-sm text-slate-500">Chegaste ao site com sucesso. Esta é uma página de treino segura.</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </SimChrome>
+      )}
+    </div>
+    </BrowserWindow>
   );
 }

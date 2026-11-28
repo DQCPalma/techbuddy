@@ -21,12 +21,13 @@ export type SimApp =
 
 /**
  * - click / dblclick / rightclick: mouse gestures on `target`.
+ * - longpress: holding a touch target until it is selected.
  * - type: text typed into `target` must contain `expectText` (loose match).
  * - key: keyboard key or shortcut on `target` (e.g. 'Enter', 'F2', 'Ctrl+C').
  *   Use target 'window' for shortcuts that work anywhere in the app.
  * - drag: drag `target` and drop it on `dropTarget`.
  */
-export type SimActionType = 'click' | 'dblclick' | 'rightclick' | 'type' | 'key' | 'drag';
+export type SimActionType = 'click' | 'dblclick' | 'rightclick' | 'longpress' | 'type' | 'key' | 'drag';
 
 /** Official help for a scenario, shown under "Tenho dúvidas". */
 export interface SimHelpLink {

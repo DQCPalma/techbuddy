@@ -13,6 +13,7 @@ const GESTURE_NAMES: Record<SimActionType, string> = {
   click: 'um **clique** com o botão esquerdo do rato',
   dblclick: 'um **duplo clique** (dois cliques rápidos com o botão esquerdo)',
   rightclick: 'um clique com o **botão direito** do rato',
+  longpress: '**carregar e manter premido** durante um instante',
   type: '**escrever** com o teclado',
   key: 'usar o **teclado**',
   drag: '**arrastar** (carregar, mover e largar)',
@@ -267,7 +268,7 @@ export function SimPlayer({ scenario, onDone }: { scenario: SimScenario; onDone?
                   <Trophy className="w-7 h-7 text-green-600 dark:text-green-400" />
                 </div>
                 <p className="font-display font-bold text-lg">Muito bem{firstName ? `, ${firstName}` : ''}! 🎉</p>
-                <p className="text-sm text-muted-foreground mt-1">Fizeste exatamente como se faz no computador a sério.</p>
+                <p className="text-sm text-muted-foreground mt-1">Terminaste este treino.</p>
                 <button onClick={reset} className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors">
                   <RotateCcw className="w-4 h-4" /> Repetir
                 </button>

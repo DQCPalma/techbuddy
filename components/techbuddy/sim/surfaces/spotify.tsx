@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { Check, CirclePlus, Ellipsis, Home, Library, ListMusic, Pause, Play, Plus, Search, SkipBack, SkipForward } from 'lucide-react';
+import { AppLogo } from '@/components/techbuddy/app-logo';
 import { cn } from '@/lib/utils';
-import { useSim } from '../sim-context';
-import { SimChrome } from '../sim-chrome';
 import type { SurfaceProps } from '@/lib/sim/types';
-import { Music, Search, Home, Library, Play, Pause, SkipBack, SkipForward, Heart, Plus } from 'lucide-react';
+import { normalizeText, useSim } from '../sim-context';
+import { BrowserWindow } from '../ui/browser-window';
+import { HIGHLIGHT } from '../ui/highlight';
 
 interface Track { id: string; title: string; artist: string; }
 
@@ -16,83 +18,129 @@ const TRACKS: Track[] = [
   { id: 't4', title: 'Lisboa Antiga', artist: 'Mariza' },
 ];
 
-export function SpotifySurface({ fullName, initials }: SurfaceProps) {
+export function SpotifySurface({ initials }: SurfaceProps) {
   const sim = useSim();
-  const [search, setSearch] = useState('');
-  const [view, setView] = useState<'home' | 'search' | 'library'>('home');
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [playing, setPlaying] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
-  const [creating, setCreating] = useState(false);
-  const [plName, setPlName] = useState('');
-  const [playlists, setPlaylists] = useState<string[]>(['Favoritas']);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [playlistMenu, setPlaylistMenu] = useState(false);
+  const [playlist, setPlaylist] = useState<string | null>(null);
+  const [showPlaylist, setShowPlaylist] = useState(false);
+  const [rename, setRename] = useState(false);
+  const [name, setName] = useState('');
+  const [trackMenu, setTrackMenu] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [playlistTracks, setPlaylistTracks] = useState<string[]>([]);
+  const visible = TRACKS.filter((track) => showPlaylist
+    ? playlistTracks.includes(track.id)
+    : normalizeText(`${track.title} ${track.artist}`).includes(normalizeText(query)));
+  const current = playing === null ? null : TRACKS[playing];
+  const hl = (id: string) => sim.isActive(id) && HIGHLIGHT;
+  const control = 'rounded-lg p-2 text-slate-200 hover:bg-white/10 hover:text-white';
 
-  const act = (id: string) => sim.isActive(id);
-  const ring = 'relative z-20 ring-2 ring-primary ring-offset-1 rounded animate-sim-pulse';
-  const click = (id: string, effect?: () => void) => { if (sim.attempt(id, 'click')) effect?.(); };
+  function click(id: string, effect: () => void) {
+    if (sim.attempt(id, 'click')) effect();
+  }
 
-  const visible = TRACKS.filter((t) => search.trim() === '' || (t.title + t.artist).toLowerCase().includes(search.toLowerCase()));
-  const current = TRACKS.find((t) => t.id === playing) || null;
+  function skip(delta: number) {
+    if (playing === null) return;
+    setPlaying((playing + delta + TRACKS.length) % TRACKS.length);
+    setIsPlaying(true);
+  }
 
   return (
-    <SimChrome appName="Spotify" icon={<Music className="w-4 h-4 text-green-500" />} fullName={fullName} initials={initials}>
-      <div className="bg-slate-950 text-slate-100 min-h-[440px] flex flex-col">
-        <div className="flex flex-1 min-h-0">
-          {/* Sidebar */}
-          <div className="w-44 shrink-0 bg-black p-3 space-y-1">
-            <button onClick={() => click('nav:home', () => setView('home'))} className={cn('w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm font-medium hover:bg-white/10', view === 'home' && 'text-white', act('nav:home') && ring)}><Home className="w-4 h-4" /> Início</button>
-            <button onClick={() => click('nav:search', () => setView('search'))} className={cn('w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm font-medium hover:bg-white/10', view === 'search' && 'text-white', act('nav:search') && ring)}><Search className="w-4 h-4" /> Procurar</button>
-            <button onClick={() => click('nav:library', () => setView('library'))} className={cn('w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm font-medium hover:bg-white/10', view === 'library' && 'text-white', act('nav:library') && ring)}><Library className="w-4 h-4" /> Biblioteca</button>
-            <button onClick={() => click('btn:newplaylist', () => setCreating(true))} className={cn('w-full flex items-center gap-2 px-2 py-2 mt-2 rounded-md text-sm font-medium hover:bg-white/10 text-slate-400', act('btn:newplaylist') && ring)}><Plus className="w-4 h-4" /> Criar playlist</button>
-            <div className="pt-2 space-y-0.5">
-              {playlists.map((p) => <p key={p} className="px-2 py-1 text-xs text-slate-400 truncate">{p}</p>)}
+    <BrowserWindow tabs={[{ title: 'Spotify', icon: <AppLogo app="spotify" alt="" className="size-4" /> }]} url="open.spotify.com" initials={initials} canGoBack={false}>
+      <div className="flex min-h-[420px] flex-col gap-2 bg-[#121318] p-2 text-white">
+        <div className="flex items-center gap-3 px-2 py-1">
+          <AppLogo app="spotify" alt="" className="size-7 shrink-0" />
+          <button type="button" aria-label="Início" onClick={() => { setQuery(''); setShowPlaylist(false); }} className={control}><Home className="size-5" /></button>
+          <label className={cn('flex w-full max-w-md items-center gap-2 rounded-full bg-[#252830] px-3 py-2', (sim.isActive('search') || sim.isActive('nav:search')) && HIGHLIGHT)}>
+            <Search className="size-5 shrink-0" />
+            <input
+              type="search"
+              aria-label="O que queres ouvir?"
+              placeholder="O que queres ouvir?"
+              value={query}
+              onFocus={() => { if (sim.step?.target === 'nav:search') sim.attempt('nav:search', 'click'); setShowPlaylist(false); }}
+              onChange={(event) => { setQuery(event.target.value); sim.attempt('search', 'type', event.target.value); }}
+              className="min-w-0 flex-1 bg-transparent outline-none"
+            />
+          </label>
+        </div>
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row">
+          <aside className="relative space-y-2 rounded-xl bg-[#1c1f26] p-3 sm:w-48">
+            <div className="flex items-center justify-between gap-1">
+              <p className="flex items-center gap-2 font-semibold"><Library className="size-4" /> A tua Biblioteca</p>
+              <button type="button" aria-label="Criar" title="Criar" aria-expanded={playlistMenu} onClick={() => click('btn:newplaylist', () => setPlaylistMenu(!playlistMenu))} className={cn(control, hl('btn:newplaylist'))}><Plus className="size-5" /></button>
             </div>
-          </div>
-
-          {/* Main */}
-          <div className="flex-1 overflow-y-auto bg-gradient-to-b from-indigo-950/40 to-slate-950">
-            <div className="p-4">
-              {(view === 'search') && (
-                <div className={cn('flex items-center gap-2 px-3 py-2 rounded-full bg-white text-slate-800 max-w-sm mb-4', act('search') && ring)}>
-                  <Search className="w-4 h-4 text-slate-500" />
-                  <input value={search} onChange={(e) => { setSearch(e.target.value); sim.attempt('search', 'type', e.target.value); }} placeholder="O que queres ouvir?" className="flex-1 bg-transparent text-sm outline-none" />
-                </div>
-              )}
-              <p className="text-lg font-bold mb-3">{view === 'search' ? 'Resultados' : view === 'library' ? 'A tua biblioteca' : 'Boa tarde'}</p>
-              {creating && (
-                <div className="mb-4 flex items-center gap-2 max-w-sm">
-                  <input value={plName} onChange={(e) => { setPlName(e.target.value); sim.attempt('field:playlistname', 'type', e.target.value); }} placeholder="Nome da playlist" className={cn('flex-1 px-3 py-2 rounded-md bg-white/10 text-sm outline-none', act('field:playlistname') && ring)} />
-                  <button onClick={() => click('btn:createplaylist', () => { setPlaylists((p) => [...p, plName || 'Nova playlist']); setCreating(false); setPlName(''); })} className={cn('px-3 py-2 rounded-md bg-green-500 text-black text-sm font-semibold', act('btn:createplaylist') && ring)}>Criar</button>
-                </div>
-              )}
-              <div className="space-y-1">
-                {visible.map((t, i) => (
-                  <div key={t.id} className={cn('flex items-center gap-3 px-2 py-2 rounded-md hover:bg-white/5 group', act('track:' + t.id) && ring)}>
-                    <span className="w-5 text-center text-xs text-slate-400">{i + 1}</span>
-                    <button onClick={() => click('play:' + t.id, () => { setPlaying(t.id); setIsPlaying(true); })} className={cn('w-9 h-9 rounded bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0', act('play:' + t.id) && ring)}><Play className="w-4 h-4 fill-white" /></button>
-                    <button onClick={() => click('track:' + t.id, () => { setPlaying(t.id); setIsPlaying(true); })} className="flex-1 min-w-0 text-left"><p className={cn('text-sm font-medium truncate', playing === t.id && 'text-green-400')}>{t.title}</p><p className="text-xs text-slate-400 truncate">{t.artist}</p></button>
-                    <button onClick={() => click('like:' + t.id, () => setLiked((l) => ({ ...l, [t.id]: !l[t.id] })))} className={cn('p-1', liked[t.id] && 'text-green-500', act('like:' + t.id) && ring)}><Heart className={cn('w-4 h-4', liked[t.id] && 'fill-green-500')} /></button>
-                  </div>
-                ))}
-                {visible.length === 0 && <p className="text-sm text-slate-400">Nada encontrado. Tenta outra pesquisa.</p>}
+            {playlistMenu && (
+              <div className="absolute right-2 top-12 z-20 rounded-lg border border-white/15 bg-[#292c33] p-1 shadow-xl">
+                <button type="button" onClick={() => click('menu:create-playlist', () => { setPlaylist('A minha playlist n.º 1'); setPlaylistMenu(false); setShowPlaylist(true); })} className={cn(control, 'flex w-full items-center gap-2', hl('menu:create-playlist'))}><ListMusic className="size-4" /> Playlist</button>
               </div>
+            )}
+            <p className="px-2 text-xs text-slate-300">Músicas apreciadas</p>
+            {playlist && <button type="button" onClick={() => setShowPlaylist(true)} className={cn(control, 'block truncate text-left')}>{playlist}</button>}
+          </aside>
+          <div className="min-w-0 flex-1 rounded-xl bg-[#20242d] p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <h3 className="truncate text-lg font-semibold">
+                {showPlaylist ? <button type="button" title="Editar detalhes" onClick={() => click('btn:edit-playlist', () => { setName(playlist ?? ''); setRename(true); })} className={cn('rounded text-left hover:underline', hl('btn:edit-playlist'))}>{playlist}</button> : query ? 'Resultados da pesquisa' : 'Músicas'}
+              </h3>
             </div>
+            {showPlaylist && playlistTracks.length === 0 && <p className="text-sm text-slate-300">Procura músicas para adicionar à playlist.</p>}
+            {visible.map((track) => (
+              <div key={track.id} className="relative flex min-h-12 items-center gap-2 rounded-lg px-2 hover:bg-white/5">
+                <button type="button" aria-label={`Reproduzir ${track.title}`} onClick={() => click('play:' + track.id, () => { setPlaying(TRACKS.indexOf(track)); setIsPlaying(true); })} className={cn(control, hl('play:' + track.id))}><Play className="size-4 fill-current" /></button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{track.title}</p>
+                  <p className="truncate text-xs text-slate-300">{track.artist}</p>
+                </div>
+                <button type="button" aria-label={`Guardar ${track.title}`} title="Guardar" onClick={() => click('like:' + track.id, () => setSaved((previous) => previous.includes(track.id) ? previous : [...previous, track.id]))} className={cn(control, hl('like:' + track.id))}>{saved.includes(track.id) ? <Check className="size-5 text-green-400" /> : <CirclePlus className="size-5" />}</button>
+                <button type="button" aria-label={`Mais opções de ${track.title}`} title="Mais opções" onClick={() => click('track-menu:' + track.id, () => { setTrackMenu(track.id); setAdding(false); })} className={cn(control, hl('track-menu:' + track.id))}><Ellipsis className="size-5" /></button>
+                {trackMenu === track.id && (
+                  <div className="absolute right-2 top-full z-20 grid rounded-lg border border-white/15 bg-[#292c33] p-1 shadow-xl">
+                    {adding && playlist ? (
+                      <button type="button" onClick={() => click('menu:choose-playlist', () => { setPlaylistTracks((previous) => [...new Set([...previous, track.id])]); setTrackMenu(null); setShowPlaylist(true); })} className={cn(control, hl('menu:choose-playlist'))}>{playlist}</button>
+                    ) : (
+                      <button type="button" onClick={() => click('menu:add-to-playlist', () => setAdding(true))} className={cn(control, hl('menu:add-to-playlist'))}>Adicionar à playlist</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+            {!showPlaylist && visible.length === 0 && <p className="text-sm text-slate-300">Sem resultados.</p>}
           </div>
         </div>
-
-        {/* Player bar */}
-        <div className="h-16 shrink-0 bg-slate-900 border-t border-white/10 flex items-center px-4 gap-4">
-          <div className="flex items-center gap-2 w-40 min-w-0">
-            {current && <><span className="w-10 h-10 rounded bg-gradient-to-br from-indigo-500 to-purple-600 shrink-0" /><div className="min-w-0"><p className="text-xs font-medium truncate">{current.title}</p><p className="text-[11px] text-slate-400 truncate">{current.artist}</p></div></>}
+        <div className="flex min-h-14 items-center gap-2 px-2">
+          <div className="w-32 min-w-0">
+            <p className="truncate font-medium">{current?.title}</p>
+            <p className="truncate text-xs text-slate-300">{current?.artist}</p>
           </div>
-          <div className="flex-1 flex items-center justify-center gap-4">
-            <button onClick={() => click('btn:prev', () => {})} className={cn('text-slate-300', act('btn:prev') && ring)}><SkipBack className="w-5 h-5" /></button>
-            <button onClick={() => click(isPlaying ? 'btn:pause' : 'btn:play', () => setIsPlaying((v) => !v))} className={cn('w-9 h-9 rounded-full bg-white text-black flex items-center justify-center', (act('btn:play') || act('btn:pause')) && ring)}>{isPlaying ? <Pause className="w-4 h-4 fill-black" /> : <Play className="w-4 h-4 fill-black" />}</button>
-            <button onClick={() => click('btn:next', () => {})} className={cn('text-slate-300', act('btn:next') && ring)}><SkipForward className="w-5 h-5" /></button>
+          <div className="flex flex-1 items-center justify-center gap-2">
+            <button type="button" aria-label="Anterior" disabled={!current} onClick={() => click('btn:prev', () => skip(-1))} className={cn(control, hl('btn:prev'))}><SkipBack className="size-5" /></button>
+            <button type="button" aria-label={isPlaying ? 'Pausa' : 'Reproduzir'} disabled={!current} onClick={() => click(isPlaying ? 'btn:pause' : 'btn:play', () => setIsPlaying(!isPlaying))} className={cn('grid size-9 place-items-center rounded-full bg-white text-black', (sim.isActive('btn:play') || sim.isActive('btn:pause')) && HIGHLIGHT)}>
+              {isPlaying ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
+            </button>
+            <button type="button" aria-label="Seguinte" disabled={!current} onClick={() => click('btn:next', () => skip(1))} className={cn(control, hl('btn:next'))}><SkipForward className="size-5" /></button>
           </div>
-          <div className="w-40" />
+          <div className="hidden w-32 sm:block" />
         </div>
+        {rename && (
+          <div className="absolute inset-0 z-30 grid place-items-center bg-black/50 p-4">
+            <section role="dialog" aria-label="Editar detalhes" className="w-full max-w-sm space-y-3 rounded-xl border border-white/15 bg-[#292c33] p-5 shadow-xl">
+              <h3 className="text-lg font-semibold">Editar detalhes</h3>
+              <label className="block">Nome
+                <input autoFocus value={name} onFocus={(event) => event.target.select()} onChange={(event) => { setName(event.target.value); sim.attempt('field:playlistname', 'type', event.target.value); }} className={cn('mt-1 block w-full rounded-md bg-white/10 px-3 py-2', hl('field:playlistname'))} />
+              </label>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setRename(false)} className={control}>Cancelar</button>
+                <button type="button" onClick={() => click('btn:createplaylist', () => { setPlaylist(name.trim()); setRename(false); })} className={cn('rounded-full bg-white px-4 py-2 font-semibold text-black', hl('btn:createplaylist'))}>Guardar</button>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
-    </SimChrome>
+    </BrowserWindow>
   );
 }

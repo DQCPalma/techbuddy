@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense } from 'react';
 import { createLocalStore } from '@/lib/local-store';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/techbuddy/header';
 import { HelpButton } from '@/components/techbuddy/help-button';
@@ -24,11 +25,21 @@ interface ModuleData { slug: string; title: string; logo: AppLogoKey; color: str
 // Completed scenario ids, stored only in this browser.
 const doneStore = createLocalStore<Record<string, boolean>>('techbuddy-treino-done', {});
 
+function openScenario(id: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('cenario', id);
+  window.history.pushState(null, '', url);
+}
+
+function closeScenario() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('cenario');
+  window.history.replaceState(null, '', url);
+}
+
 export function TreinoClient({ module: mod }: { module: ModuleData }) {
   const scenarios = getScenarios(mod.slug);
-  const [active, setActive] = useState<SimScenario | null>(null);
   const done = doneStore.useValue();
-  const markDone = (id: string) => doneStore.set((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,7 +57,7 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
             </div>
             <div>
               <h1 className="text-2xl font-display font-bold">Treino Prático</h1>
-              <p className="text-muted-foreground text-sm">Pratica tal e qual como na vida real, dentro da aplicação.</p>
+              <p className="text-muted-foreground text-sm">Pratica tarefas do dia a dia com instruções passo a passo.</p>
             </div>
           </div>
         </motion.div>
@@ -70,7 +81,7 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: idx * 0.05 }}
-                  onClick={() => setActive(sc)}
+                  onClick={() => openScenario(sc.id)}
                   className="w-full text-left bg-card rounded-xl p-4 border border-border hover:border-primary/40 hover:shadow-[var(--shadow-md)] transition-all flex items-center gap-4 group"
                 >
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${isDone ? 'bg-green-100 dark:bg-green-950/40' : 'bg-primary/10'}`}>
@@ -93,15 +104,29 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
         )}
       </main>
 
-      {/* Simulation modal */}
+      <Suspense>
+        <ScenarioModal scenarios={scenarios} />
+      </Suspense>
+      <HelpButton context={`Treino prático do módulo: ${mod.title}`} />
+    </div>
+  );
+}
+
+function ScenarioModal({ scenarios }: { scenarios: SimScenario[] }) {
+  const id = useSearchParams().get('cenario');
+  const active = scenarios.find((scenario) => scenario.id === id);
+  const markDone = (id: string) => doneStore.set((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+
+  return (
       <AnimatePresence>
         {active && (
           <motion.div
+            key={active.id}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm overflow-y-auto"
-            onClick={() => setActive(null)}
+            onClick={closeScenario}
           >
             <div className="min-h-full flex items-start justify-center p-3 sm:p-6">
               <motion.div
@@ -113,7 +138,7 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
               >
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                   <h3 className="font-display font-bold text-base truncate pr-2">{active.title}</h3>
-                  <button onClick={() => setActive(null)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground" aria-label="Fechar">
+                  <button onClick={closeScenario} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground" aria-label="Fechar">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -125,8 +150,5 @@ export function TreinoClient({ module: mod }: { module: ModuleData }) {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <HelpButton context={`Treino prático do módulo: ${mod.title}`} />
-    </div>
   );
 }

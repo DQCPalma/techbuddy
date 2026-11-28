@@ -7,7 +7,7 @@ import { useMounted } from '@/hooks/use-mounted'
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
-  const isDark = resolvedTheme === 'dark'
+  const isDark = mounted && resolvedTheme === 'dark'
 
   return (
     <button
@@ -17,7 +17,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-border bg-card hover:bg-accent transition-colors"
     >
-      {mounted && isDark ? (
+      {isDark ? (
         <Moon className="w-5 h-5 text-primary" />
       ) : (
         <Sun className="w-5 h-5 text-primary" />

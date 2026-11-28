@@ -1,99 +1,165 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Sigma } from 'lucide-react';
+import { AppLogo } from '@/components/techbuddy/app-logo';
 import { cn } from '@/lib/utils';
-import { useSim } from '../sim-context';
-import { SimChrome } from '../sim-chrome';
 import type { SurfaceProps } from '@/lib/sim/types';
-import { FileSpreadsheet, Save, Sigma, Euro, Bold as BoldIcon, Check } from 'lucide-react';
+import { SimChrome } from '../sim-chrome';
+import { useSim } from '../sim-context';
+import { HIGHLIGHT } from '../ui/highlight';
+import { OfficeFile } from '../ui/office-file';
 
-// A small spreadsheet. Click a cell to select it, then type to enter a value.
-// The AutoSum button fills the selected cell with the sum of the column above.
-
-const COLS = ['A', 'B', 'C'];
-const ROWS = [1, 2, 3, 4, 5];
+const COLUMNS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const ROWS = [1, 2, 3, 4, 5, 6, 7, 8];
+const euro = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
 
 export function ExcelSurface({ scenario, fullName, initials }: SurfaceProps) {
   const sim = useSim();
-  const data = scenario.data ?? {};
-  const [cells, setCells] = useState<Record<string, string>>(() => ({ ...(data.cells ?? {}) }));
-  const [selected, setSelected] = useState<string | null>(data.selected ?? null);
-  const [saved, setSaved] = useState(false);
+  const [cells, setCells] = useState<Record<string, string>>(scenario.data?.cells ?? {});
+  const [formulas, setFormulas] = useState<Record<string, string>>({});
+  const [currencyCells, setCurrencyCells] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string | null>(scenario.data?.selected ?? null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [fileOpen, setFileOpen] = useState(false);
+  const [formatsOpen, setFormatsOpen] = useState(false);
+  const editorRef = useRef<HTMLInputElement>(null);
 
-  const act = (id: string) => sim.isActive(id);
-  const ring = 'relative z-20 ring-2 ring-primary ring-offset-1 animate-sim-pulse';
-  const click = (id: string, effect?: () => void) => { if (sim.attempt(id, 'click')) effect?.(); };
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (editor) editor.focus({ preventScroll: true });
+  }, [selected]);
 
-  const setCell = (id: string, val: string) => setCells((p) => ({ ...p, [id]: val }));
+  const hl = (id: string) => sim.isActive(id) && HIGHLIGHT;
+  const tool = 'inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100';
+  const value = selected ? draft ?? formulas[selected] ?? cells[selected] ?? '' : '';
+  const formatted = selected && currencyCells.includes(selected);
 
-  const autoSum = () => {
-    if (!selected) return;
-    const col = selected[0];
-    const row = parseInt(selected.slice(1), 10);
-    let total = 0;
-    for (let r = 1; r < row; r++) {
-      const v = parseFloat((cells[col + r] ?? '').replace(',', '.'));
-      if (!isNaN(v)) total += v;
+  function selectCell(id: string) {
+    if (sim.attempt('cell:' + id, 'click')) {
+      setDraft(null);
+      setSelected(id);
     }
-    setCell(selected, String(total));
-  };
+  }
+
+  function prepareSum() {
+    if (!selected || !sim.attempt('btn:sum', 'click')) return;
+    const column = selected[0];
+    const row = Number(selected.slice(1));
+    let start = row - 1;
+    while (start > 1 && cells[column + (start - 1)]) start--;
+    setDraft(`=SOMA(${column}${start}:${column}${row - 1})`);
+    editorRef.current?.focus();
+  }
+
+  function commit(id: string) {
+    if (draft === null || !sim.attempt('cell:' + id, 'key', 'Enter')) return;
+    const formula = draft.match(/^=SOMA\(([A-F])(\d+):\1(\d+)\)$/i);
+    let result = draft;
+    if (formula) {
+      const [, column, first, last] = formula;
+      let total = 0;
+      for (let row = Number(first); row <= Number(last); row++) {
+        total += Number((cells[column + row] ?? '').replace(',', '.')) || 0;
+      }
+      result = String(total);
+    }
+    setCells((previous) => ({ ...previous, [id]: result }));
+    setFormulas((previous) => ({ ...previous, [id]: formula ? draft : '' }));
+    setDraft(null);
+    const next = id[0] + (Number(id.slice(1)) + 1);
+    setSelected(next);
+  }
 
   return (
-    <SimChrome appName="Livro1 — Excel" icon={<FileSpreadsheet className="w-4 h-4 text-green-600" />} fullName={fullName} initials={initials}>
-      <div className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-        {/* Ribbon */}
-        <div className="flex items-center gap-1 px-3 py-2 bg-green-700 text-white flex-wrap">
-          <button onClick={() => click('btn:save', () => setSaved(true))} className={cn('p-2 rounded-md hover:bg-white/15', act('btn:save') && ring)} title="Guardar"><Save className="w-4 h-4" /></button>
-          <button onClick={() => { if (!selected) { sim.attempt('btn:sum', 'click'); return; } click('btn:sum', autoSum); }} className={cn('inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md hover:bg-white/15 text-sm font-medium', act('btn:sum') && ring)} title="Soma automática"><Sigma className="w-4 h-4" /> Soma</button>
-          <button onClick={() => click('btn:currency', () => { if (selected && cells[selected]) setCell(selected, cells[selected].replace(/\s?€?$/, '') + ' €'); })} className={cn('p-2 rounded-md hover:bg-white/15', act('btn:currency') && ring)} title="Formato euro"><Euro className="w-4 h-4" /></button>
-          <button className="p-2 rounded-md hover:bg-white/15" title="Negrito"><BoldIcon className="w-4 h-4" /></button>
-          {saved && <span className="ml-auto inline-flex items-center gap-1 text-xs"><Check className="w-3.5 h-3.5" /> Guardado</span>}
-        </div>
+    <SimChrome appName="Livro1 — Excel" icon={<AppLogo app="excel" alt="" className="size-4" />} fullName={fullName} initials={initials}>
+      {fileOpen ? <OfficeFile onBack={() => setFileOpen(false)} /> : (
+        <div className="bg-white text-slate-800">
+          <div className="flex items-center gap-4 border-b border-slate-200 px-3 py-1">
+            <button type="button" onClick={() => { if (sim.attempt('menu:file', 'click')) setFileOpen(true); }} className={cn('rounded px-2 py-1.5 font-medium hover:bg-slate-100', hl('menu:file'))}>Ficheiro</button>
+            <span className="border-b-2 border-emerald-700 px-2 py-1 font-semibold text-emerald-800">Base</span>
+          </div>
+          <div className="flex gap-4 border-b border-slate-200 bg-slate-50 px-3 py-2">
+            <div className="relative flex flex-col items-center gap-1 border-r border-slate-200 pr-4">
+              <button type="button" aria-expanded={formatsOpen} onClick={() => { if (sim.attempt('btn:number-format', 'click')) setFormatsOpen(!formatsOpen); }} className={cn(tool, hl('btn:number-format'))}>
+                {formatted ? 'Moeda' : 'Geral'} <ChevronDown className="size-3" />
+              </button>
+              {formatsOpen && (
+                <div className="absolute left-0 top-8 z-20 w-32 space-y-1 rounded-md border border-slate-300 bg-white p-1 shadow-md">
+                  <span className="block px-2 py-1">Geral</span>
+                  <span className="block px-2 py-1">Número</span>
+                  <button type="button" onClick={() => {
+                    if (selected && sim.attempt('btn:currency', 'click')) {
+                      setCurrencyCells((previous) => previous.includes(selected) ? previous : [...previous, selected]);
+                      setFormatsOpen(false);
+                    }
+                  }} className={cn('block w-full rounded px-2 py-1 text-left hover:bg-slate-100', hl('btn:currency'))}>Moeda</button>
+                </div>
+              )}
+              <span className="text-xs text-slate-600">Número</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <button type="button" onClick={prepareSum} className={cn(tool, hl('btn:sum'))}><Sigma className="size-4" /> Soma Automática</button>
+              <span className="text-xs text-slate-600">Edição</span>
+            </div>
+          </div>
 
-        {/* Formula bar */}
-        <div className="flex items-center gap-2 px-3 py-1.5 border-b border-slate-200 dark:border-slate-700 text-xs">
-          <span className="w-12 text-center font-mono bg-slate-100 dark:bg-slate-800 rounded px-1 py-0.5">{selected ?? ''}</span>
-          <span className="text-slate-400">fx</span>
-          <span className="flex-1 truncate">{selected ? (cells[selected] ?? '') : ''}</span>
-        </div>
+          <div className="flex min-h-9 items-center gap-3 border-b border-slate-200 px-3 py-1.5 text-xs">
+            <span className="w-12 rounded bg-slate-100 px-1 py-0.5 text-center font-mono">{selected || 'A1'}</span>
+            <span className="text-slate-600">fx</span>
+            <span className="truncate">{value}</span>
+          </div>
 
-        {/* Grid */}
-        <div className="p-4 h-[360px] overflow-auto">
-          <table className="border-collapse">
-            <thead>
-              <tr>
-                <th className="w-10 h-7 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
-                {COLS.map((c) => <th key={c} className="w-28 h-7 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">{c}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map((r) => (
-                <tr key={r}>
-                  <td className="w-10 h-9 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-center font-semibold">{r}</td>
-                  {COLS.map((c) => {
-                    const id = c + r;
-                    const isSel = selected === id;
+          <div className="min-h-[300px] overflow-auto">
+            <table aria-label="Folha de cálculo" className="border-collapse">
+              <thead><tr>
+                <th className="h-7 w-9 border border-slate-200 bg-slate-100" />
+                {COLUMNS.map((column) => <th key={column} scope="col" className="h-7 w-28 min-w-20 border border-slate-200 bg-slate-100 text-xs">{column}</th>)}
+              </tr></thead>
+              <tbody>
+                {ROWS.map((row) => <tr key={row}>
+                  <th scope="row" className="w-9 border border-slate-200 bg-slate-100 text-xs">{row}</th>
+                  {COLUMNS.map((column) => {
+                    const id = column + row;
+                    const editing = selected === id;
+                    const committed = cells[id] ?? '';
+                    const number = Number(committed.replace(',', '.'));
+                    const display = currencyCells.includes(id) && committed && Number.isFinite(number) ? euro.format(number) : committed;
                     return (
-                      <td key={id} className={cn('w-28 h-9 border border-slate-200 dark:border-slate-700 p-0', isSel && 'outline outline-2 outline-green-600', act('cell:' + id) && ring)}>
-                        {isSel ? (
+                      <td key={id} className={cn('h-8 border border-slate-200 p-0', editing && 'outline outline-2 outline-emerald-700', hl('cell:' + id))}>
+                        {editing ? (
                           <input
-                            autoFocus
-                            value={cells[id] ?? ''}
-                            onChange={(e) => { setCell(id, e.target.value); sim.attempt('cell:' + id, 'type', e.target.value); }}
-                            className="w-full h-full px-1.5 text-sm outline-none bg-white dark:bg-slate-900"
+                            ref={editorRef}
+                            aria-label={id}
+                            value={draft ?? display}
+                            onFocus={(event) => event.target.select()}
+                            onClick={() => {
+                              if (sim.step?.action === 'click') sim.attempt('cell:' + id, 'click');
+                            }}
+                            onChange={(event) => {
+                              setDraft(event.target.value);
+                              sim.attempt('cell:' + id, 'type', event.target.value);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key !== 'Enter') return;
+                              event.preventDefault();
+                              commit(id);
+                            }}
+                            className="h-full w-full min-w-0 bg-white px-1.5 outline-none"
                           />
                         ) : (
-                          <button onClick={() => { sim.attempt('cell:' + id, 'click'); setSelected(id); }} className="w-full h-full px-1.5 text-sm text-left truncate">{cells[id] ?? ''}</button>
+                          <button type="button" aria-label={display ? `${id}, ${display}` : id} onClick={() => selectCell(id)} className="h-8 w-full truncate px-1.5 text-left hover:bg-slate-50">{display}</button>
                         )}
                       </td>
                     );
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-slate-200 px-3 py-2 font-medium text-emerald-800">Folha1</div>
         </div>
-      </div>
+      )}
     </SimChrome>
   );
 }
