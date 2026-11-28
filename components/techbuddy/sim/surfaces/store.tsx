@@ -4,17 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useSim } from '../sim-context';
 import { SimChrome } from '../sim-chrome';
-import { AppLogo } from '@/components/techbuddy/app-logo';
+import { AppLogo, type AppLogoKey } from '@/components/techbuddy/app-logo';
 import type { SurfaceProps } from '@/lib/sim/types';
 import { ArrowLeft, House, Search, Star, Download, LayoutGrid, Library } from 'lucide-react';
 
-interface App { id: string; name: string; dev: string; rating: number; emoji: string; color: string; }
+interface App { id: Extract<AppLogoKey, 'whatsapp' | 'zoom' | 'spotify' | 'netflix'>; name: string; dev: string; rating: number; bg: string; }
 
 const APPS: App[] = [
-  { id: 'whatsapp', name: 'WhatsApp', dev: 'Meta', rating: 4.6, emoji: '💬', color: 'bg-emerald-500' },
-  { id: 'zoom', name: 'Zoom', dev: 'Zoom Video', rating: 4.4, emoji: '📹', color: 'bg-sky-500' },
-  { id: 'spotify', name: 'Spotify', dev: 'Spotify AB', rating: 4.7, emoji: '🎵', color: 'bg-green-600' },
-  { id: 'netflix', name: 'Netflix', dev: 'Netflix Inc.', rating: 4.3, emoji: '🎬', color: 'bg-red-600' },
+  { id: 'whatsapp', name: 'WhatsApp', dev: 'Meta', rating: 4.6, bg: 'bg-white border border-slate-200' },
+  { id: 'zoom', name: 'Zoom', dev: 'Zoom Video', rating: 4.4, bg: 'bg-white border border-slate-200' },
+  { id: 'spotify', name: 'Spotify', dev: 'Spotify AB', rating: 4.7, bg: 'bg-white border border-slate-200' },
+  { id: 'netflix', name: 'Netflix', dev: 'Netflix Inc.', rating: 4.3, bg: 'bg-slate-950' },
 ];
 
 export function StoreSurface({ fullName, initials }: SurfaceProps) {
@@ -61,7 +61,7 @@ export function StoreSurface({ fullName, initials }: SurfaceProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {visible.map((a) => (
                 <button key={a.id} aria-label={a.name} onClick={() => click('app:' + a.id, () => setOpenApp(a.id))} className={cn('flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-slate-400', act('app:' + a.id) && ring)}>
-                  <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl text-2xl text-white', a.color)}>{a.id === 'spotify' ? <AppLogo app="spotify" alt="" className="size-9" /> : a.emoji}</span>
+                  <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl p-2', a.bg)}><AppLogo app={a.id} alt="" className="size-8 object-contain" /></span>
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{a.name}</span>
                     <span className="flex items-center gap-1 text-xs text-slate-600"><Star className="size-3 fill-amber-400 text-amber-500" /> {a.rating.toLocaleString('pt-PT')}</span>
@@ -74,7 +74,7 @@ export function StoreSurface({ fullName, initials }: SurfaceProps) {
         ) : (
           <div className="p-5">
             <div className="flex items-center gap-4 mb-4">
-              <div className={cn('w-20 h-20 rounded-2xl text-white text-4xl flex items-center justify-center', detail.color)}>{detail.id === 'spotify' ? <AppLogo app="spotify" alt="" className="size-16" /> : detail.emoji}</div>
+              <div className={cn('w-20 h-20 rounded-2xl p-3 flex items-center justify-center', detail.bg)}><AppLogo app={detail.id} alt="" className="size-14 object-contain" /></div>
               <div><p className="text-xl font-bold">{detail.name}</p><p className="text-sm text-slate-400">{detail.dev}</p><p className="text-xs text-slate-400 flex items-center gap-1 mt-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {detail.rating} • Grátis</p></div>
             </div>
             {(() => {

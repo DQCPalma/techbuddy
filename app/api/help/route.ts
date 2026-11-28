@@ -4,7 +4,7 @@
 
 import { getModules } from '@/content';
 
-const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
+const OPENAI_URL = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/chat/completions';
 const MODEL = process.env.OPENAI_MODEL || 'gpt-5.4-mini';
 const MAX_MESSAGE = 1000;
 const MAX_CONTEXT = 500;

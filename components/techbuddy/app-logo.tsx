@@ -41,6 +41,9 @@ const BRANDS = {
   gmail: { alt: 'Logótipo do Gmail', src: '/logos/gmail.svg' },
   google: { alt: 'Logótipo da Google', src: '/logos/google.svg' },
   youtube: { alt: 'Logótipo do YouTube', src: '/logos/youtube.svg' },
+  whatsapp: { alt: 'Logótipo do WhatsApp', src: '/logos/whatsapp.svg' },
+  zoom: { alt: 'Logótipo do Zoom', src: '/logos/zoom.svg' },
+  netflix: { alt: 'Logótipo do Netflix', src: '/logos/netflix.svg' },
 } satisfies Record<string, BrandLogo>;
 
 const GENERIC = {

@@ -29,3 +29,6 @@ Fetched on 2026-11-27. Files were cleaned by hand: editor metadata (Inkscape/sod
 Topics without a brand (printer, AI tools, online safety) use lucide-react icons (ISC licence) and need no file here.
 
 How we checked that each logo is current: the logo in each app's English Wikipedia infobox on 2026-11-27, plus news about the Microsoft 365 icon refresh (Oct 2025), the Google Workspace icon refresh (May 2026) and the Copilot rebrand (Aug 2026).
+| `whatsapp.svg` | WhatsApp | Wikimedia Commons (`File:WhatsApp.svg`) |
+| `zoom.svg` | Zoom | Wikimedia Commons (`File:Zoom_Logo_2022.svg`) |
+| `netflix.svg` | Netflix | Wikimedia Commons (`File:Netflix_2016_N_logo.svg`) |
