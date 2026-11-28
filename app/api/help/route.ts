@@ -97,16 +97,18 @@ export async function POST(req: Request) {
     return new Response('Fizeste muitas perguntas seguidas. Espera uns minutos e tenta de novo.', { status: 429 });
   }
 
+  const isCustomProvider = Boolean(process.env.OPENAI_BASE_URL);
+  const payload: Record<string, unknown> = {
+    model: MODEL,
+    messages: [{ role: 'system', content: context ? `${SYSTEM_PROMPT}\n\nO aluno está agora em: ${context}` : SYSTEM_PROMPT }, ...messages],
+    stream: true,
+    ...(isCustomProvider ? { max_tokens: 2000 } : { reasoning_effort: 'low', max_completion_tokens: 2000 }),
+  };
+
   const upstream = await fetch(OPENAI_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [{ role: 'system', content: context ? `${SYSTEM_PROMPT}\n\nO aluno está agora em: ${context}` : SYSTEM_PROMPT }, ...messages],
-      stream: true,
-      reasoning_effort: 'low',
-      max_completion_tokens: 2000,
-    }),
+    body: JSON.stringify(payload),
     signal: req.signal,
   }).catch((err) => {
     console.error('OpenAI request failed:', err);
