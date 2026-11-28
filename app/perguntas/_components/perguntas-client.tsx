@@ -61,12 +61,14 @@ function ResultCard({ doc }: { doc: SearchDoc }) {
 
 export function PerguntasClient({ index }: { index: SearchDoc[] }) {
   const initialQuery = useQueryParam('q');
+  const autoAsk = useQueryParam('ask') === '1';
   const [typed, setTyped] = useState<string | null>(null); // null = not edited yet
   const query = typed ?? initialQuery;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const autoAskedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const responseRef = useRef<HTMLDivElement>(null);
 
@@ -107,6 +109,14 @@ export function PerguntasClient({ index }: { index: SearchDoc[] }) {
     e.preventDefault();
     ask(query);
   };
+
+  useEffect(() => {
+    if (autoAsk && initialQuery.trim() && !autoAskedRef.current) {
+      autoAskedRef.current = true;
+      void ask(initialQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAsk, initialQuery]);
 
   const reset = () => {
     abortRef.current?.abort();
